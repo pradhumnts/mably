@@ -16,11 +16,13 @@ import {
   EARLY_OFFER_COPY,
   EARLY_OFFER_DISCOUNT_PERCENT,
   EARLY_OFFER_PLANS,
-  earlyOfferPrice,
+  foundingPriceForPlan,
 } from "@/lib/billing/early-offer";
 import {
   GROWTH_LIBRARY_MAX_FILE_LABEL,
   GROWTH_LIBRARY_TOTAL_LABEL,
+  PRO_LIBRARY_MAX_FILE_LABEL,
+  PRO_LIBRARY_TOTAL_LABEL,
 } from "@/lib/billing/library-storage-policy";
 import { startPolarCheckout } from "@/lib/client/start-polar-checkout";
 import { cn } from "@/lib/utils";
@@ -49,12 +51,25 @@ export const POLAR_PLAN_GROWTH_FEATURES = [
   "Priority support",
 ];
 
+export const POLAR_PLAN_PRO_FEATURES = [
+  "Everything in Growth",
+  "Team seats $29 each when they join (billed after trial)",
+  `${PRO_LIBRARY_TOTAL_LABEL} storage · up to ${PRO_LIBRARY_MAX_FILE_LABEL} per file`,
+  "Custom branded email notifications",
+  "Highest priority support",
+];
+
 function planPricing(planKey, useFounding) {
   const plan = EARLY_OFFER_PLANS.find((p) => p.key === planKey) ?? EARLY_OFFER_PLANS[0];
-  const founding = earlyOfferPrice(plan.listPriceMonthly);
+  const founding = foundingPriceForPlan(plan);
+  const discountPercent =
+    typeof plan.foundingPriceMonthly === "number" && founding.listPrice > 0
+      ? Math.round((1 - founding.discounted / founding.listPrice) * 100)
+      : EARLY_OFFER_DISCOUNT_PERCENT;
   return {
     listPrice: founding.listPrice,
     displayPrice: useFounding ? founding.display : String(founding.listPrice),
+    foundingDiscountPercent: discountPercent,
   };
 }
 
@@ -65,6 +80,7 @@ function planPricing(planKey, useFounding) {
  *   listPrice: number;
  *   displayPrice: string;
  *   founding?: boolean;
+ *   foundingDiscountPercent?: number;
  *   features: string[];
  *   cta: string;
  *   disabled: boolean;
@@ -78,6 +94,7 @@ function PlanCard({
   listPrice,
   displayPrice,
   founding = false,
+  foundingDiscountPercent = EARLY_OFFER_DISCOUNT_PERCENT,
   features,
   cta,
   disabled,
@@ -124,7 +141,7 @@ function PlanCard({
           )}
           {founding ? (
             <p className="mt-1 text-xs font-medium text-orange-600 dark:text-orange-400">
-              {EARLY_OFFER_DISCOUNT_PERCENT}% off locked in forever
+              {foundingDiscountPercent}% off locked in forever
             </p>
           ) : null}
         </div>
@@ -164,7 +181,7 @@ function PlanCard({
  *   useUpgradeCtas?: boolean;
  *   foundingPricing?: FoundingPricingState | null;
  *   preferFoundingCheckout?: boolean;
- *   defaultPlan?: "starter" | "growth" | null;
+ *   defaultPlan?: "starter" | "growth" | "pro" | null;
  * }} props
  */
 export function PolarPlanPickerContent({
@@ -197,6 +214,7 @@ export function PolarPlanPickerContent({
 
   const starterIsCurrent = currentPlanKey === "starter";
   const growthIsCurrent = currentPlanKey === "growth";
+  const proIsCurrent = currentPlanKey === "pro";
   const checkoutInFlight = checkoutLoading !== null;
 
   const foundingCtaSuffix = useFounding ? " (early pricing)" : "";
@@ -217,9 +235,18 @@ export function PolarPlanPickerContent({
         : useUpgradeCtas
           ? "Upgrade to Growth"
           : `Try Mably for Free — Growth${foundingCtaSuffix}`;
+  const proCta =
+    checkoutLoading === "pro"
+      ? "Redirecting…"
+      : proIsCurrent
+        ? "Current plan"
+        : useUpgradeCtas
+          ? "Upgrade to Pro"
+          : `Try Mably for Free — Pro${foundingCtaSuffix}`;
 
   const starterPrices = planPricing("starter", useFounding);
   const growthPrices = planPricing("growth", useFounding);
+  const proPrices = planPricing("pro", useFounding);
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -235,9 +262,10 @@ export function PolarPlanPickerContent({
 
       <div
         className={cn(
-          "grid gap-6 md:grid-cols-2",
+          "grid gap-6 md:grid-cols-3",
           useFounding && "pt-1",
-          defaultPlan === "growth" && "md:[&>*:last-child]:ring-2 md:[&>*:last-child]:ring-orange-500/40",
+          defaultPlan === "pro" && "md:[&>*:last-child]:ring-2 md:[&>*:last-child]:ring-orange-500/40",
+          defaultPlan === "growth" && "md:[&>*:nth-child(2)]:ring-2 md:[&>*:nth-child(2)]:ring-orange-500/40",
           defaultPlan === "starter" && "md:[&>*:first-child]:ring-2 md:[&>*:first-child]:ring-orange-500/40"
         )}
       >
@@ -247,6 +275,7 @@ export function PolarPlanPickerContent({
           listPrice={starterPrices.listPrice}
           displayPrice={starterPrices.displayPrice}
           founding={useFounding}
+          foundingDiscountPercent={starterPrices.foundingDiscountPercent}
           features={POLAR_PLAN_STARTER_FEATURES}
           cta={starterCta}
           onClick={() => void startCheckout("starter")}
@@ -258,11 +287,24 @@ export function PolarPlanPickerContent({
           listPrice={growthPrices.listPrice}
           displayPrice={growthPrices.displayPrice}
           founding={useFounding}
+          foundingDiscountPercent={growthPrices.foundingDiscountPercent}
           features={POLAR_PLAN_GROWTH_FEATURES}
           cta={growthCta}
           onClick={() => void startCheckout("growth")}
           disabled={!polarConfigured || checkoutInFlight || growthIsCurrent}
           highlighted
+        />
+        <PlanCard
+          title="Pro"
+          description={useFounding ? "Early pricing · max storage" : "$29/mo · for busy studios"}
+          listPrice={proPrices.listPrice}
+          displayPrice={proPrices.displayPrice}
+          founding={useFounding}
+          foundingDiscountPercent={proPrices.foundingDiscountPercent}
+          features={POLAR_PLAN_PRO_FEATURES}
+          cta={proCta}
+          onClick={() => void startCheckout("pro")}
+          disabled={!polarConfigured || checkoutInFlight || proIsCurrent}
         />
       </div>
     </div>

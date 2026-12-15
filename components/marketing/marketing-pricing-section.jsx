@@ -53,7 +53,7 @@ export function MarketingPricingSection({
 
         <div
           data-reveal-group
-          className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-2 lg:items-stretch"
+          className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-3 lg:items-stretch"
         >
           {MARKETING_PRICING_PLANS.map((plan) => (
             <div

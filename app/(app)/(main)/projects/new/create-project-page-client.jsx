@@ -34,7 +34,7 @@ const steps = [
   {
     number: 4,
     title: "Client Kickoff",
-    description: "Set the welcome message your client sees when they open the portal.",
+    description: "Set the welcome and homepage messages your client sees in the portal.",
     icon: Rocket,
   },
   {
@@ -75,6 +75,7 @@ export function CreateProjectPageClient({
     brandColor: defaultBrandColor,
     // Step 4
     welcomeMessage: "",
+    homepageMessage: "",
     questions: [],
     // Step 5
     clientEmail: "",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { ActionDescriptionEditor } from "@/components/actions/action-description-editor";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,11 +24,13 @@ import { cn } from "@/lib/utils";
 
 export function CreateProjectStep4({ formData, updateFormData, nextStep, prevStep, className, ...props }) {
   const [welcomeMessage, setWelcomeMessage] = useState(formData.welcomeMessage || "");
+  const [homepageMessage, setHomepageMessage] = useState(formData.homepageMessage || "");
 
   const handleNext = (e) => {
     e.preventDefault();
     updateFormData({
       welcomeMessage,
+      homepageMessage,
       questions: [],
     });
     nextStep();
@@ -36,6 +39,7 @@ export function CreateProjectStep4({ formData, updateFormData, nextStep, prevSte
   const handleSkip = () => {
     updateFormData({
       welcomeMessage: "",
+      homepageMessage: "",
       questions: [],
     });
     nextStep();
@@ -57,7 +61,7 @@ export function CreateProjectStep4({ formData, updateFormData, nextStep, prevSte
             </p>
             <h1 className="text-2xl sm:text-3xl font-bold">Client Kickoff</h1>
             <p className="text-sm sm:text-base text-muted-foreground">
-              Set the welcome message your client sees when they first open the project portal.
+              Set the messages your client sees when they enter and use this project portal.
             </p>
           </div>
 
@@ -73,7 +77,19 @@ export function CreateProjectStep4({ formData, updateFormData, nextStep, prevSte
                 className="resize-none"
               />
               <FieldDescription>
-                This message is shown when your client opens the project portal.
+                Shown once when your client first opens the project portal.
+              </FieldDescription>
+            </Field>
+
+            <Field>
+              <FieldLabel>Homepage message</FieldLabel>
+              <ActionDescriptionEditor
+                value={homepageMessage}
+                onChange={setHomepageMessage}
+                placeholder="Here’s how we’ll work — add bold text, lists, or links…"
+              />
+              <FieldDescription>
+                Always shown on the portal homepage. Supports bold, italics, lists, links, and more.
               </FieldDescription>
             </Field>
 

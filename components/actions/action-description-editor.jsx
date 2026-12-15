@@ -28,22 +28,14 @@ import {
   hydrateLibraryMentionChips,
   insertLibraryMentionChipAtCaret,
 } from "@/lib/chat/mention-dom";
+import { stripSimpleRichTextHtml } from "@/lib/html/simple-rich-text";
 import { cn } from "@/lib/utils";
 
 /**
  * @param {string | null | undefined} html
  */
 export function stripActionDescriptionHtml(html) {
-  const withoutTags = String(html || "")
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<\/p>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/\s+/g, " ")
-    .trim();
+  const withoutTags = stripSimpleRichTextHtml(html);
   return formatLibraryMentionsAsPlainLabels(withoutTags).replace(/\s+/g, " ").trim();
 }
 

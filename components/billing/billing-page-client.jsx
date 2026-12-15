@@ -39,7 +39,7 @@ function formatUtcDate(value) {
  *   onSubscriptionSynced?: () => void;
  *   foundingPricing?: { configured: boolean; available: boolean; claimed: number; remaining: number; limit: number } | null;
  *   preferFoundingCheckout?: boolean;
- *   checkoutPlan?: "starter" | "growth" | null;
+ *   checkoutPlan?: "starter" | "growth" | "pro" | null;
  * }} props
  */
 export function BillingPageClient({
@@ -183,10 +183,12 @@ export function BillingPageClient({
                 <code className="text-xs">POLAR_PRODUCT_ID_STARTER</code>,{" "}
                 <code className="text-xs">POLAR_PRODUCT_ID_GROWTH</code>,{" "}
                 <code className="text-xs">POLAR_PRODUCT_ID_STARTER_FOUNDING</code>, and{" "}
-                <code className="text-xs">POLAR_PRODUCT_ID_GROWTH_FOUNDING</code> (and{" "}
+                <code className="text-xs">POLAR_PRODUCT_ID_GROWTH_FOUNDING</code>,{" "}
+                <code className="text-xs">POLAR_PRODUCT_ID_PRO</code>,{" "}
+                <code className="text-xs">POLAR_PRODUCT_ID_PRO_FOUNDING</code> (and{" "}
                 <code className="text-xs">POLAR_SERVER=sandbox|production</code>), then redeploy.
                 Products must use Polar <strong>seat-based</strong> / graduated pricing ($9 /
-                $19 list per extra seat; founding twins discount the owner’s first seat only).
+                $19 / $29 list per extra seat; founding twins discount the owner’s first seat only).
                 Checkout starts at 1 seat with a 14-day free trial.
                 When creating the Organization Access Token in Polar, include the{" "}
                 <code className="text-xs">customer_sessions:write</code> scope so “Manage

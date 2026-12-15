@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 
 /**
  * Create a Polar hosted checkout session (server-side).
- * Body: `{ "plan": "starter" | "growth" }`
+ * Body: `{ "plan": "starter" | "growth" | "pro" }`
  */
 export async function POST(request) {
   const token = getPolarAccessToken();
@@ -37,7 +37,8 @@ export async function POST(request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const plan = body?.plan === "growth" ? "growth" : "starter";
+  const rawPlan = String(body?.plan ?? "").toLowerCase();
+  const plan = rawPlan === "pro" ? "pro" : rawPlan === "growth" ? "growth" : "starter";
   const wantFounding = body?.founding === true;
 
   if (wantFounding) {
@@ -58,11 +59,17 @@ export async function POST(request) {
 
   const productId = resolvePolarCheckoutProductId(plan, { founding: wantFounding });
   if (!productId) {
+    const foundingMissing =
+      plan === "pro"
+        ? "Missing POLAR_PRODUCT_ID_PRO_FOUNDING (or POLAR_PRODUCT_ID_PRO_FOUNDING_2)"
+        : "Missing POLAR_PRODUCT_ID_STARTER_FOUNDING / POLAR_PRODUCT_ID_GROWTH_FOUNDING";
+    const listMissing =
+      plan === "pro"
+        ? "Missing POLAR_PRODUCT_ID_PRO"
+        : "Missing POLAR_PRODUCT_ID_STARTER / POLAR_PRODUCT_ID_GROWTH";
     return NextResponse.json(
       {
-        error: wantFounding
-          ? "Missing POLAR_PRODUCT_ID_STARTER_FOUNDING / POLAR_PRODUCT_ID_GROWTH_FOUNDING"
-          : "Missing POLAR_PRODUCT_ID_STARTER / POLAR_PRODUCT_ID_GROWTH",
+        error: wantFounding ? foundingMissing : listMissing,
       },
       { status: 500 }
     );

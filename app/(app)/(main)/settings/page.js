@@ -60,7 +60,9 @@ export default async function SettingsPage({ searchParams }) {
   const preferFoundingCheckout =
     isFreelancer && (sp?.early === "1" || sp?.early === "true");
   const checkoutPlan =
-    sp?.plan === "starter" || sp?.plan === "growth" ? sp.plan : null;
+    sp?.plan === "starter" || sp?.plan === "growth" || sp?.plan === "pro"
+      ? sp.plan
+      : null;
 
   return (
     <SettingsPageClient

@@ -14,7 +14,7 @@ import {
   EARLY_OFFER_DISCOUNT_PERCENT,
   EARLY_OFFER_PLANS,
   suppressEarlyOfferAutoOpen,
-  earlyOfferPrice,
+  foundingPriceForPlan,
 } from "@/lib/billing/early-offer";
 import { getEarlyOfferTheme } from "@/lib/billing/early-offer-theme";
 import { NumberOdometer } from "@/components/number-odometer";
@@ -210,11 +210,11 @@ export function EarlyOfferPlanPicker({
         className={cn(
           "p-3",
           t.planWell,
-          layout === "grid" ? "grid gap-2.5 sm:grid-cols-2" : "flex flex-col gap-2.5"
+          layout === "grid" ? "grid gap-2.5 sm:grid-cols-3" : "flex flex-col gap-2.5"
         )}
       >
         {EARLY_OFFER_PLANS.map((plan) => {
-          const pricing = earlyOfferPrice(plan.listPriceMonthly);
+          const pricing = foundingPriceForPlan(plan);
           const active = selectedPlan === plan.key;
           return (
             <button
@@ -382,10 +382,7 @@ export function useEarlyOfferDialog({ onOpenChange, onNeverShowAgain }) {
     [selectedPlan]
   );
 
-  const selectedPricing = useMemo(
-    () => earlyOfferPrice(selected.listPriceMonthly),
-    [selected]
-  );
+  const selectedPricing = useMemo(() => foundingPriceForPlan(selected), [selected]);
 
   const handleClose = () => onOpenChange(false);
 
@@ -399,7 +396,12 @@ export function useEarlyOfferDialog({ onOpenChange, onNeverShowAgain }) {
     setClaimLoading(true);
     try {
       await startPolarCheckout({
-        plan: selectedPlan === "starter" ? "starter" : "growth",
+        plan:
+          selectedPlan === "pro"
+            ? "pro"
+            : selectedPlan === "starter"
+              ? "starter"
+              : "growth",
         founding: true,
       });
       onOpenChange(false);

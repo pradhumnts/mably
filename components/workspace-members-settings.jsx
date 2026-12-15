@@ -162,30 +162,37 @@ export function WorkspaceMembersSettings() {
               <p className="text-sm text-muted-foreground pt-1">
                 {seatBilling.seats} seat{seatBilling.seats === 1 ? "" : "s"} ·{" "}
                 <span className="capitalize">{seatBilling.planKey}</span>
-                {seatBilling.trialing ? (
-                  <>
-                    {" "}
-                    · free during trial; after trial, teammates $
-                    {String(seatBilling.planKey).toLowerCase() === "growth" ? "19" : "9"}
-                    /mo each
-                  </>
-                ) : seatBilling.founding ? (
-                  <>
-                    {" "}
-                    · founding on your plan; extra teammates $
-                    {String(seatBilling.planKey).toLowerCase() === "growth" ? "19" : "9"}
-                    /mo each
-                  </>
-                ) : (
-                  <>
-                    {" "}
-                    × $
-                    {Number(seatBilling.dollarsPerSeat) % 1 === 0
-                      ? String(Math.round(Number(seatBilling.dollarsPerSeat)))
-                      : Number(seatBilling.dollarsPerSeat).toFixed(2)}
-                    /mo each
-                  </>
-                )}
+                {(() => {
+                  const plan = String(seatBilling.planKey).toLowerCase();
+                  const listSeat =
+                    plan === "pro" ? "29" : plan === "growth" ? "19" : "9";
+                  if (seatBilling.trialing) {
+                    return (
+                      <>
+                        {" "}
+                        · free during trial; after trial, teammates ${listSeat}/mo each
+                      </>
+                    );
+                  }
+                  if (seatBilling.founding) {
+                    return (
+                      <>
+                        {" "}
+                        · founding on your plan; extra teammates ${listSeat}/mo each
+                      </>
+                    );
+                  }
+                  return (
+                    <>
+                      {" "}
+                      × $
+                      {Number(seatBilling.dollarsPerSeat) % 1 === 0
+                        ? String(Math.round(Number(seatBilling.dollarsPerSeat)))
+                        : Number(seatBilling.dollarsPerSeat).toFixed(2)}
+                      /mo each
+                    </>
+                  );
+                })()}
               </p>
             ) : null}
           </div>

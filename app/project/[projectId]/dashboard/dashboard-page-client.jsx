@@ -2,16 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   Calendar,
   CheckSquare2,
   ChevronDown,
   ChevronRight,
   CreditCard,
+  ExternalLink,
   Folder,
+  Loader2,
   MessageCircle,
+  Plus,
   Sparkles,
+  X,
 } from "lucide-react";
 import { usePortalProject } from "../project-portal-shell";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -19,7 +23,26 @@ import { portalMobileNavBarClass } from "@/lib/ui/page-chrome";
 import { BookCallCard } from "@/components/book-call-card";
 import { PortalBrandBackdrop } from "@/components/portal-brand-backdrop";
 import { getPortalHomeBriefing } from "@/lib/actions/project-portal-briefing";
+import { savePortalDashboardCustomShortcuts } from "@/lib/actions/project-portal-settings";
+import {
+  MAX_DASHBOARD_CUSTOM_SHORTCUTS,
+  normalizeDashboardShortcutHref,
+} from "@/lib/portal/dashboard-custom-shortcuts";
+import { stripSimpleRichTextHtml } from "@/lib/html/simple-rich-text";
+import { ActionDescriptionView } from "@/components/actions/action-description-view";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 function greetingForNow() {
   const hour = new Date().getHours();
@@ -139,19 +162,27 @@ function AttentionList({ items }) {
  * @param {{
  *   projectId: string;
  *   isFreelancer: boolean;
+ *   isDemo?: boolean;
  *   greetName: string;
  *   otherPartyName: string;
  *   projectName: string;
+ *   initialCustomShortcuts?: { id: string; label: string; href: string }[];
+ *   homepageMessage?: string | null;
+ *   initialBriefing?: any;
  * }} props
  */
 function PortalHome({
   projectId,
   isFreelancer,
+  isDemo = false,
   greetName,
   otherPartyName,
   projectName,
+  initialCustomShortcuts = [],
+  homepageMessage = null,
   initialBriefing,
 }) {
+  const router = useRouter();
   const hasInitialBriefing = Boolean(initialBriefing?.ok);
   const [loading, setLoading] = useState(!hasInitialBriefing);
   const [attention, setAttention] = useState(
@@ -163,6 +194,20 @@ function PortalHome({
     )
   );
   const [revealKey, setRevealKey] = useState(0);
+  const [customShortcuts, setCustomShortcuts] = useState(
+    () => (Array.isArray(initialCustomShortcuts) ? initialCustomShortcuts : [])
+  );
+  const [addOpen, setAddOpen] = useState(false);
+  const [newLabel, setNewLabel] = useState("");
+  const [newHref, setNewHref] = useState("");
+  const [savingShortcut, setSavingShortcut] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState(
+    /** @type {null | { id: string; label: string }} */ (null)
+  );
+
+  useEffect(() => {
+    setCustomShortcuts(Array.isArray(initialCustomShortcuts) ? initialCustomShortcuts : []);
+  }, [initialCustomShortcuts]);
 
   useEffect(() => {
     if (hasInitialBriefing) return;
@@ -202,7 +247,12 @@ function PortalHome({
     ? "A few things need your attention on this project."
     : "A few things need you to keep the project moving.";
 
-  const shortcuts = [
+  const homepageNote =
+    typeof homepageMessage === "string" && stripSimpleRichTextHtml(homepageMessage)
+      ? homepageMessage
+      : "";
+
+  const builtInShortcuts = [
     {
       id: "library",
       label: "Library",
@@ -228,6 +278,78 @@ function PortalHome({
       Icon: Calendar,
     },
   ];
+
+  const customShortcutItems = customShortcuts.map((item) => ({
+    ...item,
+    Icon: ExternalLink,
+    custom: true,
+  }));
+
+  const canAddCustom =
+    isFreelancer && customShortcuts.length < MAX_DASHBOARD_CUSTOM_SHORTCUTS;
+
+  const persistCustomShortcuts = async (next) => {
+    setSavingShortcut(true);
+    try {
+      const r = await savePortalDashboardCustomShortcuts(projectId, next);
+      if (!r.ok) {
+        toast.error(r.error || "Could not save custom button");
+        return false;
+      }
+      setCustomShortcuts(r.shortcuts || next);
+      router.refresh();
+      return true;
+    } finally {
+      setSavingShortcut(false);
+    }
+  };
+
+  const handleAddCustom = async () => {
+    const label = newLabel.trim().slice(0, 40);
+    const href = normalizeDashboardShortcutHref(newHref);
+    if (!label) {
+      toast.error("Enter a label");
+      return;
+    }
+    if (!href) {
+      toast.error("Enter a valid link (https://… or /path)");
+      return;
+    }
+    if (customShortcuts.length >= MAX_DASHBOARD_CUSTOM_SHORTCUTS) {
+      toast.error(`You can add up to ${MAX_DASHBOARD_CUSTOM_SHORTCUTS} custom buttons`);
+      return;
+    }
+
+    const next = [
+      ...customShortcuts,
+      {
+        id:
+          typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `custom-${Date.now()}`,
+        label,
+        href,
+      },
+    ];
+    const ok = await persistCustomShortcuts(next);
+    if (!ok) return;
+    setNewLabel("");
+    setNewHref("");
+    setAddOpen(false);
+    toast.success("Custom button added");
+  };
+
+  const handleConfirmRemoveCustom = async () => {
+    if (!removeTarget) return;
+    const next = customShortcuts.filter((s) => s.id !== removeTarget.id);
+    const ok = await persistCustomShortcuts(next);
+    if (!ok) return;
+    setRemoveTarget(null);
+    toast.success("Custom button removed");
+  };
+
+  const pillClass =
+    "inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-4 py-2.5 text-sm font-medium text-zinc-800 shadow-[0_8px_24px_-18px_rgba(24,24,27,0.5)] backdrop-blur-md transition-[background-color,box-shadow,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white hover:scale-[1.03] hover:shadow-[0_10px_28px_-16px_rgba(24,24,27,0.45)]";
 
   const enter = (delayClass = "") =>
     cn(
@@ -260,14 +382,30 @@ function PortalHome({
           </div>
         ) : (
           <div key={revealKey}>
-            <p
-              className={cn(
-                "mt-3 text-base leading-relaxed text-zinc-600 sm:text-lg",
-                enter()
-              )}
-            >
-              {hasAttention ? attentionCopy : emptyCopy}
-            </p>
+            {homepageNote ? (
+              <ActionDescriptionView
+                html={homepageNote}
+                projectId={projectId}
+                emptyLabel=""
+                className={cn(
+                  "mt-3 text-base leading-relaxed text-zinc-700 sm:text-lg",
+                  "[&_a:not(.action-mention-chip)]:text-zinc-900",
+                  enter()
+                )}
+              />
+            ) : null}
+
+            {hasAttention || !homepageNote ? (
+              <p
+                className={cn(
+                  homepageNote ? "mt-2" : "mt-3",
+                  "text-base leading-relaxed text-zinc-600 sm:text-lg",
+                  enter(homepageNote ? "delay-75" : "")
+                )}
+              >
+                {hasAttention ? attentionCopy : emptyCopy}
+              </p>
+            ) : null}
 
             {hasAttention ? (
               <section
@@ -337,34 +475,192 @@ function PortalHome({
                 )
               )}
             >
-              {shortcuts.map((item) => {
+              {builtInShortcuts.map((item) => {
                 const Icon = item.Icon;
-                const className =
-                  "inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/70 px-4 py-2.5 text-sm font-medium text-zinc-800 shadow-[0_8px_24px_-18px_rgba(24,24,27,0.5)] backdrop-blur-md transition-[transform,background-color] hover:bg-white hover:scale-[1.02]";
-                if (item.onClick) {
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={item.onClick}
-                      className={className}
-                    >
-                      <Icon className="h-4 w-4 text-zinc-500" strokeWidth={1.75} />
-                      {item.label}
-                    </button>
-                  );
-                }
                 return (
-                  <Link key={item.id} href={item.href} className={className}>
+                  <Link key={item.id} href={item.href} className={pillClass}>
                     <Icon className="h-4 w-4 text-zinc-500" strokeWidth={1.75} />
                     {item.label}
                   </Link>
                 );
               })}
+
+              {customShortcutItems.map((item) => {
+                const Icon = item.Icon;
+                const isExternal = /^https?:\/\//i.test(item.href);
+                return (
+                  <span
+                    key={item.id}
+                    className="group/custom relative inline-flex"
+                  >
+                    <Link
+                      href={item.href}
+                      target={isExternal ? "_blank" : undefined}
+                      rel={isExternal ? "noopener noreferrer" : undefined}
+                      className={pillClass}
+                    >
+                      <Icon className="h-4 w-4 text-zinc-500" strokeWidth={1.75} />
+                      {item.label}
+                    </Link>
+                    {isFreelancer ? (
+                      <button
+                        type="button"
+                        aria-label={`Remove ${item.label}`}
+                        disabled={savingShortcut}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setRemoveTarget({ id: item.id, label: item.label });
+                        }}
+                        className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 shadow-sm opacity-0 pointer-events-none transition-[opacity,background-color,color,transform] duration-200 ease-out group-hover/custom:opacity-100 group-hover/custom:pointer-events-auto group-focus-within/custom:opacity-100 group-focus-within/custom:pointer-events-auto hover:bg-zinc-50 hover:text-zinc-900 focus-visible:opacity-100 focus-visible:pointer-events-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/40"
+                      >
+                        <X className="h-3 w-3" strokeWidth={2} />
+                      </button>
+                    ) : null}
+                  </span>
+                );
+              })}
+
+              {canAddCustom ? (
+                <button
+                  type="button"
+                  onClick={() => setAddOpen(true)}
+                  disabled={savingShortcut || isDemo}
+                  className={cn(
+                    pillClass,
+                    "border-dashed border-zinc-300/90 bg-white/45 text-zinc-600 hover:bg-white/70"
+                  )}
+                >
+                  <Plus className="h-4 w-4 text-zinc-500" strokeWidth={1.75} />
+                  Add custom button
+                </button>
+              ) : null}
             </div>
           </div>
         )}
       </div>
+
+      <Dialog
+        open={Boolean(removeTarget)}
+        onOpenChange={(open) => {
+          if (savingShortcut) return;
+          if (!open) setRemoveTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Remove custom button?</DialogTitle>
+            <DialogDescription>
+              {removeTarget
+                ? `“${removeTarget.label}” will be removed from this project’s home page.`
+                : "This custom button will be removed from this project’s home page."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={savingShortcut}
+              onClick={() => setRemoveTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={savingShortcut}
+              onClick={() => void handleConfirmRemoveCustom()}
+            >
+              {savingShortcut ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Removing…
+                </>
+              ) : (
+                "Remove"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={addOpen}
+        onOpenChange={(open) => {
+          if (savingShortcut) return;
+          setAddOpen(open);
+          if (!open) {
+            setNewLabel("");
+            setNewHref("");
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add custom button</DialogTitle>
+            <DialogDescription>
+              Add a label and link for a shortcut on this project’s home page.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-1">
+            <div className="space-y-2">
+              <Label htmlFor="customShortcutLabel">Label</Label>
+              <Input
+                id="customShortcutLabel"
+                value={newLabel}
+                maxLength={40}
+                placeholder="e.g. Brand guidelines"
+                onChange={(e) => setNewLabel(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleAddCustom();
+                  }
+                }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="customShortcutHref">Link</Label>
+              <Input
+                id="customShortcutHref"
+                value={newHref}
+                placeholder="https://… or /project/…"
+                onChange={(e) => setNewHref(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleAddCustom();
+                  }
+                }}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={savingShortcut}
+              onClick={() => setAddOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={savingShortcut}
+              onClick={() => void handleAddCustom()}
+            >
+              {savingShortcut ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Saving…
+                </>
+              ) : (
+                "Add button"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -379,6 +675,7 @@ export default function ProjectDashboard({ initialBriefing = null }) {
   const projectId = String(params.projectId || "");
   const { sidebar, dashboard, meta } = usePortalProject();
   const isFreelancer = Boolean(meta?.isFreelancer);
+  const isDemo = Boolean(meta?.isDemo);
   const calendarLink = dashboard.calendarLink?.trim() || "";
   const viewerFirst =
     (meta?.viewer?.name || dashboard.greetingName || "").trim().split(/\s+/)[0] || "there";
@@ -387,6 +684,11 @@ export default function ProjectDashboard({ initialBriefing = null }) {
   const freelancerName = dashboard.freelancerName?.trim() || "Freelancer";
   const clientName = sidebar.clientName?.trim() || "Client";
   const showBookCall = !isFreelancer && Boolean(calendarLink);
+  const initialCustomShortcuts = Array.isArray(dashboard?.customShortcuts)
+    ? dashboard.customShortcuts
+    : [];
+  const homepageMessage =
+    typeof dashboard?.homepageMessage === "string" ? dashboard.homepageMessage : null;
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden">
@@ -412,9 +714,12 @@ export default function ProjectDashboard({ initialBriefing = null }) {
         <PortalHome
           projectId={projectId}
           isFreelancer={isFreelancer}
+          isDemo={isDemo}
           greetName={isFreelancer ? freelancerFirst : viewerFirst}
           otherPartyName={isFreelancer ? clientName : freelancerName}
           projectName={sidebar.projectName || "Your project"}
+          initialCustomShortcuts={initialCustomShortcuts}
+          homepageMessage={homepageMessage}
           initialBriefing={initialBriefing}
         />
       </div>

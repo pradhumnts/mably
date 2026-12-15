@@ -12,7 +12,7 @@ export default function CheckoutHostPage() {
       <div className="w-full max-w-md rounded-2xl border bg-card p-8 text-center shadow-sm">
         <h1 className="text-xl font-semibold tracking-tight">Mably checkout</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Billing is powered by Polar. Sign in and open Settings → Subscription to choose Starter or Growth.
+          Billing is powered by Polar. Sign in and open Settings → Subscription to choose Starter, Growth, or Pro.
         </p>
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Link

@@ -53,6 +53,7 @@ import {
 import { PortalBrandPreview } from "@/components/create-project/portal-brand-preview";
 import { ProjectPeopleSettings } from "@/components/project-people-settings";
 import { ProjectTeamAccessSettings } from "@/components/project-team-access-settings";
+import { ActionDescriptionEditor } from "@/components/actions/action-description-editor";
 
 function parseIsoDate(iso) {
   if (!iso || typeof iso !== "string") return undefined;
@@ -118,6 +119,8 @@ function settingsStateFromResult(r) {
     portalSettings: {
       floatingChatEnabled: r.project.floatingChatEnabled !== false,
       hidePaymentsPage: r.project.hidePaymentsPage === true,
+      homepageMessage:
+        typeof r.project.homepageMessage === "string" ? r.project.homepageMessage : "",
     },
     notifications: r.notifications,
     contactInfo: {
@@ -181,6 +184,7 @@ export default function ProjectSettings({ initialData = null }) {
       initialState?.portalSettings ?? {
         floatingChatEnabled: true,
         hidePaymentsPage: false,
+        homepageMessage: "",
       }
   );
   const [contactInfo, setContactInfo] = useState(
@@ -336,6 +340,7 @@ export default function ProjectSettings({ initialData = null }) {
         status: projectInfo.status,
         floatingChatEnabled: portalSettings.floatingChatEnabled,
         hidePaymentsPage: portalSettings.hidePaymentsPage,
+        homepageMessage: portalSettings.homepageMessage,
       });
       if (!r.ok) {
         toast.error(r.error || "Could not update portal settings");
@@ -750,6 +755,25 @@ export default function ProjectSettings({ initialData = null }) {
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
+                      <div className="space-y-2">
+                        <Label>Homepage message</Label>
+                        <ActionDescriptionEditor
+                          value={portalSettings.homepageMessage}
+                          onChange={(html) =>
+                            setPortalSettings({
+                              ...portalSettings,
+                              homepageMessage: html,
+                            })
+                          }
+                          disabled={isDemo}
+                          placeholder="Here’s how we’ll work — add bold text, lists, or links…"
+                        />
+                        <p className="text-sm text-muted-foreground">
+                          Shown on the portal homepage for this project. Supports bold, italics,
+                          lists, links, and more. Separate from the one-time welcome message.
+                        </p>
+                      </div>
+
                       <div className="flex items-center justify-between gap-4">
                         <div className="space-y-0.5">
                           <Label htmlFor="floatingChatEnabled">Floating chat widget</Label>

@@ -5,7 +5,7 @@ import { EarlyPricingOfferCard } from "@/components/billing/early-pricing-offer/
 import {
   EARLY_OFFER_PLANS,
   EARLY_OFFER_DEMO_PORTAL_HREF,
-  earlyOfferPrice,
+  foundingPriceForPlan,
 } from "@/lib/billing/early-offer";
 
 /**
@@ -46,7 +46,7 @@ export function EarlyOfferEmbedClient({ mode }) {
   );
 
   const selectedPricing = useMemo(
-    () => earlyOfferPrice(selected.listPriceMonthly),
+    () => foundingPriceForPlan(selected),
     [selected]
   );
 
@@ -75,7 +75,8 @@ export function EarlyOfferEmbedClient({ mode }) {
 
   const handleClaim = () => {
     setClaimLoading(true);
-    const planKey = selectedPlan === "starter" ? "starter" : "growth";
+    const planKey =
+      selectedPlan === "pro" ? "pro" : selectedPlan === "starter" ? "starter" : "growth";
     const target = `${getAppOrigin()}/signup?founding=1&plan=${planKey}`;
     sendToParent({ kind: "navigate", href: target });
     try {
