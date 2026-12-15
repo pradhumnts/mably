@@ -304,8 +304,14 @@ export function ClientDetailsDialog({
 
                     <div className="flex items-center gap-4 text-sm">
                       <div className="flex items-center gap-1.5 font-medium">
-                        <span>$</span>
-                        <span>{Number(project.budget ?? 0).toLocaleString()}</span>
+                        {project.budget == null || !Number.isFinite(Number(project.budget)) ? (
+                          <span className="text-muted-foreground">—</span>
+                        ) : (
+                          <>
+                            <span>$</span>
+                            <span>{Number(project.budget).toLocaleString()}</span>
+                          </>
+                        )}
                       </div>
                       <Separator orientation="vertical" className="h-4" />
                       <div className="flex items-center gap-2 font-medium">

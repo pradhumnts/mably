@@ -116,7 +116,8 @@ export function CreateProjectStep2({ formData, updateFormData, nextStep, prevSte
             {projectType === "one-time" ? (
               <Field>
                 <FieldLabel htmlFor="totalFee">
-                  Total Project Fee
+                  Total Project Fee{" "}
+                  <span className="font-normal text-muted-foreground">(optional)</span>
                 </FieldLabel>
                 <Input
                   id="totalFee"
@@ -124,10 +125,11 @@ export function CreateProjectStep2({ formData, updateFormData, nextStep, prevSte
                   placeholder="e.g. 5000"
                   value={totalFee}
                   onChange={(e) => setTotalFee(e.target.value)}
-                  required
+                  min="0"
+                  step="any"
                 />
                 <FieldDescription>
-                  Enter the total amount for this project.
+                  Leave blank if you haven’t set pricing yet.
                 </FieldDescription>
               </Field>
             ) : (

@@ -94,7 +94,11 @@ export function ProjectDetailsSidebar({ projectType, projectDetails }) {
             {/* Total Project Fee */}
             <div>
               <p className="text-xs text-muted-foreground mb-1">Total project fee</p>
-              <p className="text-sm font-semibold">{projectDetails.totalFee}</p>
+              <p className="text-sm font-semibold">
+                {projectDetails.totalFee && projectDetails.totalFee !== "—"
+                  ? projectDetails.totalFee
+                  : "—"}
+              </p>
             </div>
           </div>
         </div>

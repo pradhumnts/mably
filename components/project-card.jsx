@@ -109,8 +109,14 @@ export function ProjectCard({ project, onRequestDelete }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           {/* Price */}
           <div className="flex items-center gap-0 font-medium">
-            <span>$</span>
-            <span>{project.budget.toLocaleString()}</span>
+            {project.budget == null || !Number.isFinite(Number(project.budget)) ? (
+              <span className="text-muted-foreground">—</span>
+            ) : (
+              <>
+                <span>$</span>
+                <span>{Number(project.budget).toLocaleString()}</span>
+              </>
+            )}
           </div>
           <Separator
               orientation="vertical"
