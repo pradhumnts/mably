@@ -194,10 +194,6 @@ function PortalHome({
   const other = otherPartyName || (isFreelancer ? "your client" : "your freelancer");
   const otherFirst = other.split(/\s+/)[0] || other;
 
-  const openChat = () => {
-    window.dispatchEvent(new Event("mably:open-portal-chat"));
-  };
-
   const emptyCopy = isFreelancer
     ? `Everything looks clear for now. You’re all caught up on ${projectName}.`
     : `Everything looks clear for now. ${other} will share the next update here.`;
@@ -222,7 +218,7 @@ function PortalHome({
     {
       id: "message",
       label: `Message ${otherFirst}`,
-      onClick: openChat,
+      href: `/project/${projectId}/messages`,
       Icon: MessageCircle,
     },
     {

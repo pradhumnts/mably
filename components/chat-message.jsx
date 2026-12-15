@@ -47,6 +47,7 @@ import { normalizeVoiceWaveformPeaks } from "@/lib/library/normalize-voice-wavef
  *     messageId: string;
  *     hasVoice: boolean;
  *   }) => void;
+ *   wideBubbles?: boolean;
  * }} props
  */
 export function ChatMessageItem({
@@ -61,7 +62,14 @@ export function ChatMessageItem({
   onRequestDeleteVoice,
   onEditMessage,
   onRequestDeleteMessage,
+  wideBubbles = false,
 }) {
+  const bubbleMaxClass = wideBubbles
+    ? "max-w-[min(90vw,40rem)]"
+    : "max-w-[min(85vw,320px)]";
+  const editMaxClass = wideBubbles
+    ? "max-w-[min(100%,40rem)]"
+    : "max-w-[min(100%,28rem)]";
   const hasVoice =
     message.voiceNote?.storagePath &&
     message.voiceNote.storagePath !== "pending" &&
@@ -175,7 +183,7 @@ export function ChatMessageItem({
         <div className={`flex gap-2 ${isOwnMessage ? "justify-end" : "justify-start"}`}>
           {!isOwnMessage ? peerAvatar : null}
 
-          <div className="min-w-0 w-full max-w-[min(100%,28rem)] flex-1 space-y-2">
+          <div className={cn("min-w-0 w-full flex-1 space-y-2", editMaxClass)}>
             {showHeader ? (
               <div
                 className={cn("flex items-center gap-2 text-xs", {
@@ -267,7 +275,7 @@ export function ChatMessageItem({
       {!isOwnMessage ? peerAvatar : null}
 
       <div
-        className={cn("relative flex min-w-0 flex-1 flex-col gap-1 max-w-[min(85vw,320px)]", {
+        className={cn("relative flex min-w-0 flex-1 flex-col gap-1", bubbleMaxClass, {
           "w-fit flex-none": !showVoice,
           "items-end": isOwnMessage,
         })}

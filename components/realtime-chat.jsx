@@ -62,6 +62,7 @@ export function RealtimeChat({
   onRemoteMessage,
   disabled = false,
   messagesLoading = false,
+  wideBubbles = false,
 }) {
   const { containerRef, scrollToBottom } = useChatScroll();
   const isDemoChat = isDemoProjectId(String(projectId));
@@ -343,6 +344,7 @@ export function RealtimeChat({
                       onRequestDeleteMessage={
                         isDemoChat ? undefined : setDeleteMessageTarget
                       }
+                      wideBubbles={wideBubbles}
                     />
                   </div>
                 );

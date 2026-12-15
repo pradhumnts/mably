@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { Sparkles, ArrowRight } from "lucide-react";
 import { ProjectAppSidebar } from "@/components/project-app-sidebar";
 import { recordClientPortalFirstOpen } from "@/lib/actions/client-portal-first-open";
@@ -55,8 +55,14 @@ function readStoredDemoView() {
 
 export function ProjectPortalShell({ bundle, children }) {
   const params = useParams();
+  const pathname = usePathname();
   const projectId = params.projectId ?? bundle.projectId;
   const isDemo = Boolean(bundle.meta?.isDemo);
+  const isMessagesPage =
+    typeof pathname === "string" &&
+    (pathname === `/project/${projectId}/messages` ||
+      pathname.startsWith(`/project/${projectId}/messages/`));
+  const floatingChatEnabled = bundle.meta?.floatingChatEnabled !== false;
   const [demoView, setDemoView] = useState(/** @type {"freelancer" | "client"} */ ("client"));
   const [demoViewReady, setDemoViewReady] = useState(!isDemo);
 
@@ -150,8 +156,14 @@ export function ProjectPortalShell({ bundle, children }) {
                 : (bundle.meta?.viewer ?? null)
           }
           isFreelancer={isFreelancer}
+          hidePaymentsPage={bundle.meta?.hidePaymentsPage === true}
         />
-        <SidebarInset className="flex min-h-screen flex-col">
+        <SidebarInset
+          className={cn(
+            "flex flex-col",
+            isMessagesPage ? "h-svh overflow-hidden" : "min-h-screen"
+          )}
+        >
           {isDemo ? (
             <div className="sticky top-0 z-30 border-b border-orange-200/40 bg-gradient-to-br from-orange-50/90 via-background to-violet-50/40 px-4 py-2.5 backdrop-blur-sm dark:border-orange-900/30 dark:from-orange-950/30 dark:via-background dark:to-violet-950/20">
               <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-xs sm:justify-between sm:text-left sm:text-sm">
@@ -216,11 +228,13 @@ export function ProjectPortalShell({ bundle, children }) {
           </footer> */}
         </SidebarInset>
         {!isDemo ? <WebPushManager /> : null}
-        <FloatingChatWidget
-          projectId={projectId}
-          userRole={userRole}
-          portalChatPersonas={portalChatPersonas}
-        />
+        {!isMessagesPage && floatingChatEnabled ? (
+          <FloatingChatWidget
+            projectId={projectId}
+            userRole={userRole}
+            portalChatPersonas={portalChatPersonas}
+          />
+        ) : null}
         <PortalOnboardingDialog
           projectId={String(projectId)}
           isFreelancer={isFreelancer}

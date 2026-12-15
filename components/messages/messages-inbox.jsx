@@ -508,6 +508,7 @@ export function MessagesInbox({ initialConversations, initialProjectId = null })
                   senderDisplayName={freelancerName}
                   selfAvatarUrl={freelancerAvatar}
                   onRemoteMessage={onRemoteMessage}
+                  wideBubbles
                 />
               )}
             </div>

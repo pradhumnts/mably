@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Home,
   Activity,
+  MessageCircle,
   Folder,
   CreditCard,
   Settings,
@@ -57,6 +58,7 @@ export function ProjectAppSidebar({
   freelancerData,
   viewer = null,
   isFreelancer = false,
+  hidePaymentsPage = false,
   ...props
 }) {
   const pathname = usePathname();
@@ -75,6 +77,12 @@ export function ProjectAppSidebar({
       title: "Activity",
       url: `/project/${projectId}/activity`,
       icon: Activity,
+      isActive: false,
+    },
+    {
+      title: "Messages",
+      url: `/project/${projectId}/messages`,
+      icon: MessageCircle,
       isActive: false,
     },
     {
@@ -100,12 +108,16 @@ export function ProjectAppSidebar({
       icon: CheckSquare2,
       isActive: false,
     },
-    {
-      title: "Payments",
-      url: `/project/${projectId}/payments`,
-      icon: CreditCard,
-      isActive: false,
-    },
+    ...(hidePaymentsPage
+      ? []
+      : [
+          {
+            title: "Payments",
+            url: `/project/${projectId}/payments`,
+            icon: CreditCard,
+            isActive: false,
+          },
+        ]),
   ];
   
   const navOther = [

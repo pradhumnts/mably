@@ -115,6 +115,10 @@ function settingsStateFromResult(r) {
       logo: r.project.logoUrl ?? "",
       brandColor: r.project.brandColor ?? DEFAULT_BRAND_COLOR_HEX,
     },
+    portalSettings: {
+      floatingChatEnabled: r.project.floatingChatEnabled !== false,
+      hidePaymentsPage: r.project.hidePaymentsPage === true,
+    },
     notifications: r.notifications,
     contactInfo: {
       fullName: r.profile.fullName,
@@ -172,6 +176,13 @@ export default function ProjectSettings({ initialData = null }) {
         },
       }
   );
+  const [portalSettings, setPortalSettings] = useState(
+    () =>
+      initialState?.portalSettings ?? {
+        floatingChatEnabled: true,
+        hidePaymentsPage: false,
+      }
+  );
   const [contactInfo, setContactInfo] = useState(
     () =>
       initialState?.contactInfo ?? {
@@ -187,6 +198,7 @@ export default function ProjectSettings({ initialData = null }) {
   const [dueDateOpen, setDueDateOpen] = useState(false);
   const [savingProject, setSavingProject] = useState(false);
   const [savingBranding, setSavingBranding] = useState(false);
+  const [savingPortalSettings, setSavingPortalSettings] = useState(false);
   const [savingNotifications, setSavingNotifications] = useState(false);
   const [savingContact, setSavingContact] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -195,6 +207,7 @@ export default function ProjectSettings({ initialData = null }) {
     if (!r?.ok) return false;
     const next = settingsStateFromResult(r);
     setProjectInfo(next.projectInfo);
+    setPortalSettings(next.portalSettings);
     setNotifications(next.notifications);
     setContactInfo(next.contactInfo);
     return true;
@@ -309,6 +322,30 @@ export default function ProjectSettings({ initialData = null }) {
       router.refresh();
     } finally {
       setSavingBranding(false);
+    }
+  };
+
+  const handleSavePortalSettings = async () => {
+    setSavingPortalSettings(true);
+    try {
+      const r = await updatePortalProjectSettings(String(projectId), {
+        name: projectInfo.name,
+        description: projectInfo.description,
+        startDate: projectInfo.startDate ?? null,
+        dueDate: projectInfo.dueDate ?? null,
+        status: projectInfo.status,
+        floatingChatEnabled: portalSettings.floatingChatEnabled,
+        hidePaymentsPage: portalSettings.hidePaymentsPage,
+      });
+      if (!r.ok) {
+        toast.error(r.error || "Could not update portal settings");
+        return;
+      }
+      toast.success("Portal settings updated");
+      await refreshFromServer();
+      router.refresh();
+    } finally {
+      setSavingPortalSettings(false);
     }
   };
 
@@ -457,7 +494,7 @@ export default function ProjectSettings({ initialData = null }) {
               <TabsList
                 className={
                   userRole === "freelancer"
-                    ? "grid w-fit grid-cols-5 mb-6"
+                    ? "grid w-fit grid-cols-6 mb-6"
                     : "grid w-fit grid-cols-3 mb-6"
                 }
               >
@@ -467,6 +504,7 @@ export default function ProjectSettings({ initialData = null }) {
                     <TabsTrigger value="people">People</TabsTrigger>
                     <TabsTrigger value="team">Team</TabsTrigger>
                     <TabsTrigger value="branding">Branding</TabsTrigger>
+                    <TabsTrigger value="portal-settings">Portal settings</TabsTrigger>
                     <TabsTrigger value="notifications">Notifications</TabsTrigger>
                   </>
                 ) : (
@@ -695,6 +733,74 @@ export default function ProjectSettings({ initialData = null }) {
                           </>
                         ) : (
                           "Save branding"
+                        )}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              )}
+
+              {userRole === "freelancer" && (
+                <TabsContent value="portal-settings">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Portal settings</CardTitle>
+                      <CardDescription>
+                        Control what clients see in this project portal
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="space-y-0.5">
+                          <Label htmlFor="floatingChatEnabled">Floating chat widget</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Show the floating chat button on portal pages. The full-page Messages
+                            tab stays available either way.
+                          </p>
+                        </div>
+                        <Switch
+                          id="floatingChatEnabled"
+                          checked={portalSettings.floatingChatEnabled}
+                          onCheckedChange={(checked) =>
+                            setPortalSettings({
+                              ...portalSettings,
+                              floatingChatEnabled: checked,
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="space-y-0.5">
+                          <Label htmlFor="hidePaymentsPage">Hide payments page</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Remove Payments from the portal sidebar and block access to that page.
+                          </p>
+                        </div>
+                        <Switch
+                          id="hidePaymentsPage"
+                          checked={portalSettings.hidePaymentsPage}
+                          onCheckedChange={(checked) =>
+                            setPortalSettings({
+                              ...portalSettings,
+                              hidePaymentsPage: checked,
+                            })
+                          }
+                        />
+                      </div>
+
+                      <Button
+                        type="button"
+                        onClick={() => void handleSavePortalSettings()}
+                        disabled={savingPortalSettings || isDemo}
+                      >
+                        {savingPortalSettings ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Saving…
+                          </>
+                        ) : (
+                          "Save portal settings"
                         )}
                       </Button>
                     </CardContent>
