@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   updateProfile,
   uploadProfileAvatar,
+  uploadBusinessLogo,
   updateCalendarLink,
   updateFreelancerDefaultBrandColor,
 } from "@/lib/actions/profile";
@@ -47,6 +48,13 @@ import { cn } from "@/lib/utils";
 
 export function SettingsPageClient({ initialProfile, initialTab = "profile", billing = null }) {
   const isFreelancer = (initialProfile?.role ?? "freelancer") !== "client";
+  const sub = billing?.initialSubscription;
+  const isProPlan =
+    Boolean(sub) &&
+    String(sub.plan_key ?? "").toLowerCase() === "pro" &&
+    ["active", "trialing", "past_due"].includes(
+      String(sub.status ?? "").toLowerCase()
+    );
   const router = useRouter();
 
   // Profile & Business Information State (seeded from server)
@@ -64,19 +72,37 @@ export function SettingsPageClient({ initialProfile, initialTab = "profile", bil
 
   // Branding State
   const [branding, setBranding] = useState({
-    logo: "https://images.unsplash.com/photo-1633409361618-c73427e4e206?w=150",
+    logo:
+      (typeof initialProfile?.businessLogoUrl === "string" &&
+        initialProfile.businessLogoUrl) ||
+      "",
     brandColor: initialProfile?.defaultBrandColor ?? DEFAULT_BRAND_COLOR_HEX,
+    businessName:
+      typeof initialProfile?.businessName === "string" ? initialProfile.businessName : "",
   });
   const [brandingSaving, setBrandingSaving] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
 
   useEffect(() => {
-    if (initialProfile?.defaultBrandColor) {
-      setBranding((prev) => ({
-        ...prev,
-        brandColor: initialProfile.defaultBrandColor,
-      }));
-    }
-  }, [initialProfile?.defaultBrandColor]);
+    setBranding((prev) => ({
+      ...prev,
+      ...(initialProfile?.defaultBrandColor
+        ? { brandColor: initialProfile.defaultBrandColor }
+        : {}),
+      businessName:
+        typeof initialProfile?.businessName === "string"
+          ? initialProfile.businessName
+          : "",
+      logo:
+        typeof initialProfile?.businessLogoUrl === "string"
+          ? initialProfile.businessLogoUrl
+          : prev.logo,
+    }));
+  }, [
+    initialProfile?.defaultBrandColor,
+    initialProfile?.businessName,
+    initialProfile?.businessLogoUrl,
+  ]);
 
   const np = initialProfile?.notificationPreferences;
 
@@ -139,15 +165,25 @@ export function SettingsPageClient({ initialProfile, initialTab = "profile", bil
     router.refresh();
   };
 
-  const handleLogoUpload = (e) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setBranding({ ...branding, logo: reader.result });
-      };
-      reader.readAsDataURL(file);
+    e.target.value = "";
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("file", file);
+    setLogoUploading(true);
+    const result = await uploadBusinessLogo(formData);
+    setLogoUploading(false);
+
+    if (!result.ok) {
+      toast.error(result.error || "Could not upload logo");
+      return;
     }
+
+    setBranding((prev) => ({ ...prev, logo: result.publicUrl }));
+    toast.success("Logo updated");
+    router.refresh();
   };
 
   const handleSaveProfile = async () => {
@@ -173,6 +209,7 @@ export function SettingsPageClient({ initialProfile, initialTab = "profile", bil
     setBrandingSaving(true);
     const result = await updateFreelancerDefaultBrandColor({
       brandColor: branding.brandColor,
+      businessName: branding.businessName,
     });
     setBrandingSaving(false);
 
@@ -433,14 +470,17 @@ export function SettingsPageClient({ initialProfile, initialTab = "profile", bil
                   <CardHeader>
                     <CardTitle>Branding & Customization</CardTitle>
                     <CardDescription>
-                      Customize how your brand appears in client portals
+                      Customize how your brand appears in client portals.
+                      {isProPlan
+                        ? " Your notification emails use this business name and logo — Mably is not shown."
+                        : " Upgrade to Pro to send white-label notification emails with your business name and logo (Starter and Growth keep Mably branding)."}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     {/* Logo Upload */}
                     <div className="flex items-center gap-6">
                       <Avatar className="h-24 w-24 rounded-lg">
-                        <AvatarImage src={branding.logo} alt="Logo" />
+                        <AvatarImage src={branding.logo || undefined} alt="Logo" />
                         <AvatarFallback className="rounded-lg">
                           Logo
                         </AvatarFallback>
@@ -451,25 +491,50 @@ export function SettingsPageClient({ initialProfile, initialTab = "profile", bil
                           id="logo-upload"
                           className="hidden"
                           accept="image/*"
-                          onChange={handleLogoUpload}
+                          onChange={(e) => void handleLogoUpload(e)}
                         />
                         <Button
                           variant="outline"
                           type="button"
+                          disabled={logoUploading || brandingSaving}
                           onClick={() =>
                             document.getElementById("logo-upload")?.click()
                           }
                         >
                           <Upload className="h-4 w-4 mr-2" />
-                          Change Logo
+                          {logoUploading ? "Uploading…" : "Change Logo"}
                         </Button>
                         <p className="text-sm text-muted-foreground mt-2">
-                          Your logo appears in all client portals
+                          {isProPlan
+                            ? "Shown in the header of your client notification emails."
+                            : "Saved for branding. On Pro, this replaces the Mably logo on notification emails."}
                         </p>
                       </div>
                     </div>
 
                     <Separator />
+
+                    <div className="space-y-2">
+                      <Label htmlFor="businessName">Business name</Label>
+                      <Input
+                        id="businessName"
+                        value={branding.businessName}
+                        maxLength={120}
+                        placeholder="e.g. Your Studio"
+                        disabled={brandingSaving}
+                        onChange={(e) =>
+                          setBranding((prev) => ({
+                            ...prev,
+                            businessName: e.target.value,
+                          }))
+                        }
+                      />
+                      <p className="text-sm text-muted-foreground">
+                        {isProPlan
+                          ? "Shown to clients in portals and as the sender name on notification emails."
+                          : "Shown to clients in portals. On Pro, also used as the sender name on notification emails."}
+                      </p>
+                    </div>
 
                     <BrandColorFieldGroup
                       value={branding.brandColor}

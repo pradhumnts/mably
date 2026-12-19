@@ -65,12 +65,13 @@ export function FloatingChatWidget({ projectId, userRole, portalChatPersonas }) 
   const projectName = h?.projectName?.trim() || portalChatPersonas?.projectName || "Project";
   const viewerName =
     portalChatPersonas?.viewerName?.trim() ||
-    (userRole === "client" ? clientName : freelancerName);
+    (userRole === "client" ? clientName : "You");
   const viewerAvatar =
     portalChatPersonas?.viewerAvatar ??
     (userRole === "client" ? clientAvatar : freelancerAvatar);
-  const senderDisplayName = userRole === "client" ? viewerName : freelancerName;
-  const selfAvatarUrl = userRole === "client" ? viewerAvatar : freelancerAvatar;
+  // Chat authorship stays personal (team members), not business branding.
+  const senderDisplayName = viewerName;
+  const selfAvatarUrl = viewerAvatar;
 
   useEffect(() => {
     const timer = setTimeout(() => setIntroPhase("avatar"), 1800);

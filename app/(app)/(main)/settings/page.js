@@ -77,6 +77,8 @@ export default async function SettingsPage({ searchParams }) {
         notificationPreferences: profile.notificationPreferences,
         role: profile.role,
         defaultBrandColor: profile.defaultBrandColor,
+        businessName: profile.businessName ?? "",
+        businessLogoUrl: profile.businessLogoUrl ?? "",
       }}
       initialTab={initialTab}
       billing={

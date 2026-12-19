@@ -122,7 +122,7 @@ export function LoginForm({ className, next = null, intent = null, ...props }) {
             <FieldDescription className="text-center text-sm">
               {!showOtpInput
                 ? portalFlow
-                  ? "Use the same email your freelancer invited — we will email you a one-time code."
+                  ? "Use the email you were invited with — we will email you a one-time code."
                   : signupFlow
                     ? "Enter your email to create your account. If you already have one, we will sign you in."
                     : "Enter your email to sign in. New here? We will create your account."

@@ -55,7 +55,7 @@ export const POLAR_PLAN_PRO_FEATURES = [
   "Everything in Growth",
   "Team seats $29 each when they join (billed after trial)",
   `${PRO_LIBRARY_TOTAL_LABEL} storage · up to ${PRO_LIBRARY_MAX_FILE_LABEL} per file`,
-  "Custom branded email notifications",
+  "White-label portals & branded emails",
   "Highest priority support",
 ];
 

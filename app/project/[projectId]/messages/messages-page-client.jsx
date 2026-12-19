@@ -49,12 +49,13 @@ export default function ProjectMessagesPage() {
     boot?.header?.projectName?.trim() || sidebar?.projectName || "Project";
   const viewerName =
     meta?.viewer?.name?.trim() ||
-    (userRole === "client" ? clientName : freelancerName);
+    (userRole === "client" ? clientName : "You");
   const viewerAvatar =
     meta?.viewer?.avatar ??
     (userRole === "client" ? clientAvatar : freelancerAvatar);
-  const senderDisplayName = userRole === "client" ? viewerName : freelancerName;
-  const selfAvatarUrl = userRole === "client" ? viewerAvatar : freelancerAvatar;
+  // Chat authorship stays personal (team members), not business branding.
+  const senderDisplayName = viewerName;
+  const selfAvatarUrl = viewerAvatar;
   const headerName = userRole === "client" ? freelancerName : clientName;
   const headerAvatar = userRole === "client" ? freelancerAvatar : clientAvatar;
 

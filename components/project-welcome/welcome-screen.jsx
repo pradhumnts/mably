@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { Smile } from "lucide-react";
 
-export function WelcomeScreen({ onNext }) {
+export function WelcomeScreen({ onNext, branding = null }) {
+  const isWhiteLabel = Boolean(branding?.whiteLabel);
+  const brandInitial = (branding?.brandName || "").trim().charAt(0).toUpperCase() || "P";
   // const hasQuestions =
   //   projectData.hasQuestions && projectData.questions?.length > 0;
 
@@ -22,13 +24,28 @@ export function WelcomeScreen({ onNext }) {
   return (
     <div className={cn("w-full max-w-md mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-[40px]")}>
       <div className="flex flex-col align-center justify-center items-center gap-[16px]">
-        <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center p-3">
-          <img
-            src="/images/Logo-icon.svg"
-            alt="Mably"
-            className="w-full h-full"
-            draggable={false}
-          />
+        <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center p-3 overflow-hidden">
+          {isWhiteLabel ? (
+            branding.logoUrl ? (
+              <img
+                src={branding.logoUrl}
+                alt={branding.brandName || "Logo"}
+                className="w-full h-full object-contain rounded-full"
+                draggable={false}
+              />
+            ) : (
+              <span className="text-xl font-bold text-orange-600">
+                {brandInitial}
+              </span>
+            )
+          ) : (
+            <img
+              src="/images/Logo-icon.svg"
+              alt="Mably"
+              className="w-full h-full"
+              draggable={false}
+            />
+          )}
         </div>
 
         <div className="text-center space-y-2">

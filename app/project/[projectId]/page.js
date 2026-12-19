@@ -1,15 +1,25 @@
 import { redirect } from "next/navigation";
 import { getProjectPortalBundle } from "@/lib/data/project-portal";
+import { resolveProjectEmailBranding } from "@/lib/email/resolve-project-email-branding";
 import { ProjectWelcome } from "@/components/project-welcome/project-welcome";
 
-export const metadata = {
-  title: "Welcome - Mably",
-  description: "Welcome to your project portal",
-};
+export async function generateMetadata({ params }) {
+  const { projectId } = await params;
+  const branding = await resolveProjectEmailBranding(projectId);
+  return {
+    title: branding.whiteLabel
+      ? `Welcome - ${branding.brandName}`
+      : "Welcome - Mably",
+    description: "Welcome to your project portal",
+  };
+}
 
 export default async function ProjectWelcomePage({ params }) {
   const { projectId } = await params;
-  const bundle = await getProjectPortalBundle(projectId);
+  const [bundle, branding] = await Promise.all([
+    getProjectPortalBundle(projectId),
+    resolveProjectEmailBranding(projectId),
+  ]);
   if (!bundle) {
     redirect("/");
   }
@@ -22,5 +32,13 @@ export default async function ProjectWelcomePage({ params }) {
     welcomeMessage: bundle.welcome.welcomeMessage,
   };
 
-  return <ProjectWelcome projectData={projectData} />;
+  const welcomeBranding = branding.whiteLabel
+    ? {
+        whiteLabel: true,
+        brandName: branding.brandName,
+        logoUrl: branding.logoUrl,
+      }
+    : null;
+
+  return <ProjectWelcome projectData={projectData} branding={welcomeBranding} />;
 }

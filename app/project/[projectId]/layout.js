@@ -9,8 +9,22 @@ import {
   resolveDemoFreelancerFromSupabase,
 } from "@/lib/data/demo-project";
 import { ensureProjectPortalMembership } from "@/lib/actions/project-stakeholders";
+import { resolveProjectEmailBranding } from "@/lib/email/resolve-project-email-branding";
 import { PresenceHeartbeat } from "@/components/presence-heartbeat";
 import { ProjectPortalShell } from "./project-portal-shell";
+
+export async function generateMetadata({ params }) {
+  const { projectId } = await params;
+  if (isDemoProjectId(projectId)) return {};
+  const branding = await resolveProjectEmailBranding(projectId);
+  if (!branding.whiteLabel || !branding.logoUrl) return {};
+  return {
+    icons: {
+      icon: [{ url: branding.logoUrl }],
+      apple: [{ url: branding.logoUrl }],
+    },
+  };
+}
 
 export default async function ProjectLayout({ children, params }) {
   const { projectId } = await params;

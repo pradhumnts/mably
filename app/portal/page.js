@@ -5,6 +5,7 @@ import {
   listAccessibleClientPortals,
   getCurrentPortalViewer,
 } from "@/lib/data/client-portals";
+import { resolveFreelancerProBranding } from "@/lib/email/resolve-project-email-branding";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, LogOut } from "lucide-react";
@@ -32,6 +33,14 @@ export default async function PortalChooserPage() {
     redirect(`/project/${portals[0].id}/dashboard`);
   }
 
+  // If all accessible portals belong to a single Pro studio, white-label the header.
+  const ownerIds = [...new Set(portals.map((p) => p.freelancerId).filter(Boolean))];
+  const proBranding =
+    ownerIds.length === 1
+      ? await resolveFreelancerProBranding(ownerIds[0])
+      : null;
+  const isWhiteLabel = Boolean(proBranding?.whiteLabel);
+
   const greetingName = firstName(viewer?.name);
   const initial = (viewer?.name || viewer?.email || "?").charAt(0).toUpperCase();
 
@@ -47,12 +56,27 @@ export default async function PortalChooserPage() {
 
       <header className="relative z-10 px-6 sm:px-10 lg:px-16 pt-8 pb-6 [animation-fill-mode:backwards] animate-in fade-in slide-in-from-bottom-3 duration-500">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
-          <img
-            src="/images/Logo-SVG.svg"
-            alt="Mably"
-            className="h-7 w-auto"
-            draggable={false}
-          />
+          {isWhiteLabel ? (
+            proBranding.logoUrl ? (
+              <img
+                src={proBranding.logoUrl}
+                alt={proBranding.brandName || "Logo"}
+                className="h-8 max-w-[160px] w-auto object-contain rounded"
+                draggable={false}
+              />
+            ) : (
+              <span className="text-lg font-bold tracking-tight text-foreground">
+                {proBranding.brandName}
+              </span>
+            )
+          ) : (
+            <img
+              src="/images/Logo-SVG.svg"
+              alt="Mably"
+              className="h-7 w-auto"
+              draggable={false}
+            />
+          )}
           <form action={signOut}>
             <Button type="submit" variant="ghost" size="sm" className="gap-2">
               <LogOut className="size-4" aria-hidden />
