@@ -51,10 +51,11 @@ export async function POST(request) {
   if (webhookSecret) {
     try {
       const wh = new Webhook(webhookSecret);
+      // Resend sends Svix-style headers; standardwebhooks reads webhook-* names.
       wh.verify(rawBody, {
-        "svix-id": request.headers.get("svix-id") || "",
-        "svix-timestamp": request.headers.get("svix-timestamp") || "",
-        "svix-signature": request.headers.get("svix-signature") || "",
+        "webhook-id": request.headers.get("svix-id") || "",
+        "webhook-timestamp": request.headers.get("svix-timestamp") || "",
+        "webhook-signature": request.headers.get("svix-signature") || "",
       });
     } catch (e) {
       console.error("[resend-inbound] signature verification failed:", e?.message || e);
