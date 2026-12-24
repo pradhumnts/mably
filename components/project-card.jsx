@@ -64,14 +64,14 @@ export function ProjectCard({ project, portalOrigin = "", onRequestDelete }) {
                   <MoreVertical className="h-5 w-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="border border-slate-200">
+              <DropdownMenuContent align="end" className="w-56 border border-slate-200">
                 <DropdownMenuItem asChild>
                   <Link href={`/project/${project.id}/dashboard`}>
                     <Eye className="mr-2 h-4 w-4" />
                     View
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
+                <DropdownMenuItem asChild className="whitespace-nowrap">
                   <a
                     href={clientPortalUrl}
                     target="_blank"
