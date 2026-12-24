@@ -9,6 +9,8 @@ import {
   updateCalendarLink,
   updateFreelancerDefaultBrandColor,
 } from "@/lib/actions/profile";
+import { updatePortalSubdomain } from "@/lib/actions/portal-domains";
+import { getPortalRootDomain } from "@/lib/portal-domains";
 import {
   BrandColorFieldGroup,
   DEFAULT_BRAND_COLOR_HEX,
@@ -46,7 +48,12 @@ import { BillingPageClient } from "@/components/billing/billing-page-client";
 import { WorkspaceMembersSettings } from "@/components/workspace-members-settings";
 import { cn } from "@/lib/utils";
 
-export function SettingsPageClient({ initialProfile, initialTab = "profile", billing = null }) {
+export function SettingsPageClient({
+  initialProfile,
+  initialTab = "profile",
+  initialPortalDomains = null,
+  billing = null,
+}) {
   const isFreelancer = (initialProfile?.role ?? "freelancer") !== "client";
   const sub = billing?.initialSubscription;
   const isProPlan =
@@ -81,6 +88,27 @@ export function SettingsPageClient({ initialProfile, initialTab = "profile", bil
       typeof initialProfile?.businessName === "string" ? initialProfile.businessName : "",
   });
   const [brandingSaving, setBrandingSaving] = useState(false);
+  const portalRootDomain = getPortalRootDomain();
+  const [subdomainSlug, setSubdomainSlug] = useState(
+    initialPortalDomains?.subdomain?.subdomain_slug || ""
+  );
+  const [savedSubdomainSlug, setSavedSubdomainSlug] = useState(
+    initialPortalDomains?.subdomain?.subdomain_slug || ""
+  );
+  const [subdomainSaving, setSubdomainSaving] = useState(false);
+
+  const handleSaveSubdomain = async () => {
+    setSubdomainSaving(true);
+    const res = await updatePortalSubdomain(subdomainSlug);
+    setSubdomainSaving(false);
+    if (!res.ok) {
+      toast.error(res.error || "Could not update subdomain");
+      return;
+    }
+    setSubdomainSlug(res.slug);
+    setSavedSubdomainSlug(res.slug);
+    toast.success(`Portal subdomain updated to ${res.hostname}`);
+  };
   const [logoUploading, setLogoUploading] = useState(false);
 
   useEffect(() => {
@@ -551,6 +579,51 @@ export function SettingsPageClient({ initialProfile, initialTab = "profile", bil
                     >
                       {brandingSaving ? "Saving…" : "Save Changes"}
                     </Button>
+
+                    <Separator />
+
+                    {/* Portal Subdomain */}
+                    <div className="space-y-2">
+                      <Label htmlFor="portalSubdomain">Client portal subdomain</Label>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="flex flex-1 items-center rounded-md border border-input bg-background focus-within:ring-2 focus-within:ring-ring">
+                          <Input
+                            id="portalSubdomain"
+                            value={subdomainSlug}
+                            maxLength={32}
+                            placeholder="your-studio"
+                            disabled={subdomainSaving}
+                            onChange={(e) =>
+                              setSubdomainSlug(e.target.value.toLowerCase())
+                            }
+                            className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                          />
+                          <span className="shrink-0 select-none border-l border-input bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                            .{portalRootDomain}
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={
+                            subdomainSaving ||
+                            !subdomainSlug.trim() ||
+                            subdomainSlug.trim() === savedSubdomainSlug
+                          }
+                          onClick={() => void handleSaveSubdomain()}
+                        >
+                          {subdomainSaving ? "Saving…" : "Save Subdomain"}
+                        </Button>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Clients access your portals at{" "}
+                        <span className="font-medium text-foreground">
+                          https://{savedSubdomainSlug || "your-studio"}.{portalRootDomain}
+                        </span>
+                        . Your freelancer dashboard stays on{" "}
+                        <span className="font-medium text-foreground">app.{portalRootDomain}</span>.
+                      </p>
+                    </div>
                   </CardContent>
                 </Card>
               </TabsContent>

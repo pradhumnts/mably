@@ -4,8 +4,9 @@ import { sanitizeNextPath } from '@/lib/auth/safe-next-path'
 import { fetchProfileOnboardingRow } from '@/lib/auth/resolve-after-auth-redirect'
 import { resolveClientLandingPath } from '@/lib/auth/resolve-client-landing'
 import { isPublicDemoPortalPath } from '@/lib/data/demo-project'
-import { isMarketingHost, shouldSkipHostRouting } from '@/lib/site-hosts'
+import { isMarketingHost, resolveAppOrigin, shouldSkipHostRouting } from '@/lib/site-hosts'
 import { applyHostRouting, isPublicMarketingRequest } from '@/lib/site-host-routing'
+import { isTenantPortalHost } from '@/lib/portal-domains'
 
 /**
  * `getClaims()` verifies the access token locally when the project uses asymmetric JWT
@@ -172,6 +173,10 @@ export async function middleware(request) {
       const dest = await resolveClientLandingPath(supabase)
       return NextResponse.redirect(new URL(dest, request.nextUrl.origin))
     }
+    if (isTenantPortalHost(host)) {
+      const appOrigin = resolveAppOrigin(request.nextUrl.origin)
+      return NextResponse.redirect(new URL('/projects', appOrigin))
+    }
     const url = request.nextUrl.clone()
     url.pathname = '/projects'
     url.search = ''
@@ -208,6 +213,10 @@ export async function middleware(request) {
 
   // Freelancers don't belong on /portal (chooser is client-only)
   if (path === '/portal' || path.startsWith('/portal/')) {
+    if (isTenantPortalHost(host)) {
+      const appOrigin = resolveAppOrigin(request.nextUrl.origin)
+      return NextResponse.redirect(new URL('/projects', appOrigin))
+    }
     const url = request.nextUrl.clone()
     url.pathname = '/projects'
     url.search = ''

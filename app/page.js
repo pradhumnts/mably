@@ -1,13 +1,47 @@
+import { headers } from "next/headers";
 import { LoginScreen } from "@/components/login-screen";
 import { sanitizeNextPath } from "@/lib/auth/safe-next-path";
 import {
   extractProjectIdFromNextPath,
+  resolveFreelancerProBranding,
   resolveProjectEmailBranding,
 } from "@/lib/email/resolve-project-email-branding";
+import { isTenantPortalHost } from "@/lib/portal-domains";
+import { resolvePortalDomainByHost } from "@/lib/portal-domains-server";
 import {
   getCanonicalAppUrl,
   getSocialShareMetadata,
 } from "@/lib/marketing/social-share-metadata";
+
+async function resolveSignInBranding(projectId) {
+  if (projectId) {
+    const resolved = await resolveProjectEmailBranding(projectId);
+    if (resolved.whiteLabel) {
+      return {
+        whiteLabel: true,
+        brandName: resolved.brandName,
+        logoUrl: resolved.logoUrl,
+      };
+    }
+    return null;
+  }
+
+  const hdrs = await headers();
+  const host = hdrs.get("host") || "";
+  if (!isTenantPortalHost(host)) return null;
+
+  const domain = await resolvePortalDomainByHost(host);
+  if (!domain?.freelancerId) return null;
+
+  const resolved = await resolveFreelancerProBranding(domain.freelancerId);
+  if (!resolved.whiteLabel) return null;
+
+  return {
+    whiteLabel: true,
+    brandName: resolved.brandName,
+    logoUrl: resolved.logoUrl,
+  };
+}
 
 const title = "Mably — Simple client portal for freelancers";
 const description =
@@ -34,10 +68,8 @@ export async function generateMetadata({ searchParams }) {
     alternates: {},
   };
 
-  if (!projectId) return base;
-
-  const branding = await resolveProjectEmailBranding(projectId);
-  if (!branding.whiteLabel) return base;
+  const branding = await resolveSignInBranding(projectId);
+  if (!branding) return base;
 
   return {
     ...base,
@@ -61,17 +93,7 @@ export default async function Home({ searchParams }) {
   const intent = rawIntent === "portal" || rawIntent === "signup" ? rawIntent : null;
 
   const projectId = extractProjectIdFromNextPath(next);
-  let branding = null;
-  if (projectId) {
-    const resolved = await resolveProjectEmailBranding(projectId);
-    if (resolved.whiteLabel) {
-      branding = {
-        whiteLabel: true,
-        brandName: resolved.brandName,
-        logoUrl: resolved.logoUrl,
-      };
-    }
-  }
+  const branding = await resolveSignInBranding(projectId);
 
   return <LoginScreen next={next} intent={intent} branding={branding} />;
 }

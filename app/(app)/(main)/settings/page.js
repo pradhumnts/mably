@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { getCurrentUserProfile } from "@/lib/data/profile";
 import { getFreelancerSubscriptionForUser } from "@/lib/data/billing";
+import {
+  ensureFreelancerSubdomain,
+  getFreelancerPortalDomains,
+} from "@/lib/portal-domains-server";
 import { SettingsPageClient } from "./settings-page-client";
 import { getFoundingPricingState } from "@/lib/billing/founding-pricing";
 import {
@@ -36,11 +40,18 @@ export default async function SettingsPage({ searchParams }) {
   let subscription = null;
   let polarConfigured = false;
   let autoSyncFromPolar = false;
+  let portalDomains = { subdomain: null, customDomain: null };
 
   if (isFreelancer) {
     autoSyncFromPolar = Boolean(token);
     polarConfigured = Boolean(token && starter && growth);
     subscription = await getFreelancerSubscriptionForUser();
+    await ensureFreelancerSubdomain(profile.id, {
+      businessName: profile.businessName,
+      fullName: profile.name,
+      email: profile.email,
+    });
+    portalDomains = await getFreelancerPortalDomains(profile.id);
   }
 
   const allowedTabs = new Set([
@@ -81,6 +92,7 @@ export default async function SettingsPage({ searchParams }) {
         businessLogoUrl: profile.businessLogoUrl ?? "",
       }}
       initialTab={initialTab}
+      initialPortalDomains={portalDomains}
       billing={
         isFreelancer
           ? {
