@@ -111,7 +111,7 @@ export function SettingsPageClient({
   const [customDomainStatus, setCustomDomainStatus] = useState(customDomain?.status || "pending");
   const [customDomainTxt, setCustomDomainTxt] = useState([]);
   const [customDomainBusy, setCustomDomainBusy] = useState(false);
-  const [customDomainHost, setCustomDomainHost] = useState(customDomainHost || "");
+  const [customDomainHost, setCustomDomainHost] = useState(customDomain?.hostname || "");
 
   const handleAddCustomDomain = async () => {
     setCustomDomainBusy(true);
