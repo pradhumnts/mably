@@ -154,10 +154,29 @@ export async function POST(request) {
   const authorAvatarUrl =
     (typeof profile?.avatar_url === "string" && profile.avatar_url.trim()) || null;
 
+  let { data: conv } = await admin
+    .from("project_conversations")
+    .select("id")
+    .eq("project_id", project.id)
+    .maybeSingle();
+
+  if (!conv?.id) {
+    const { data: createdConv, error: convErr } = await admin
+      .from("project_conversations")
+      .insert({ project_id: project.id })
+      .select("id")
+      .maybeSingle();
+    if (convErr || !createdConv?.id) {
+      console.error("[resend-inbound] create project_conversations:", convErr?.message);
+      return NextResponse.json({ error: "Conversation lookup failed" }, { status: 500 });
+    }
+    conv = createdConv;
+  }
+
   const { data: inserted, error: insertErr } = await admin
     .from("project_messages")
     .insert({
-      project_id: project.id,
+      conversation_id: conv.id,
       author_id: target.userId,
       author_display_name: authorDisplayName,
       author_avatar_url: authorAvatarUrl,
