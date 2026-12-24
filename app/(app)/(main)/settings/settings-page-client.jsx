@@ -9,8 +9,17 @@ import {
   updateCalendarLink,
   updateFreelancerDefaultBrandColor,
 } from "@/lib/actions/profile";
-import { updatePortalSubdomain } from "@/lib/actions/portal-domains";
-import { getPortalRootDomain } from "@/lib/portal-domains";
+import {
+  addCustomPortalDomain,
+  refreshCustomPortalDomain,
+  removeCustomPortalDomain,
+  updatePortalSubdomain,
+} from "@/lib/actions/portal-domains";
+import {
+  customDomainDnsName,
+  getPortalRootDomain,
+  VERCEL_CNAME_TARGET,
+} from "@/lib/portal-domains";
 import {
   BrandColorFieldGroup,
   DEFAULT_BRAND_COLOR_HEX,
@@ -96,6 +105,62 @@ export function SettingsPageClient({
     initialPortalDomains?.subdomain?.subdomain_slug || ""
   );
   const [subdomainSaving, setSubdomainSaving] = useState(false);
+
+  const customDomain = initialPortalDomains?.customDomain ?? null;
+  const [customDomainInput, setCustomDomainInput] = useState("");
+  const [customDomainStatus, setCustomDomainStatus] = useState(customDomain?.status || "pending");
+  const [customDomainTxt, setCustomDomainTxt] = useState([]);
+  const [customDomainBusy, setCustomDomainBusy] = useState(false);
+  const [customDomainHost, setCustomDomainHost] = useState(customDomainHost || "");
+
+  const handleAddCustomDomain = async () => {
+    setCustomDomainBusy(true);
+    const res = await addCustomPortalDomain(customDomainInput);
+    setCustomDomainBusy(false);
+    if (!res.ok) {
+      toast.error(res.error || "Could not add domain");
+      return;
+    }
+    setCustomDomainHost(res.hostname);
+    setCustomDomainStatus("pending");
+    setCustomDomainTxt(res.dns?.txt || []);
+    setCustomDomainInput("");
+    toast.success("Domain added. Add the DNS record, then click Check status.");
+    router.refresh();
+  };
+
+  const handleCheckCustomDomain = async () => {
+    setCustomDomainBusy(true);
+    const res = await refreshCustomPortalDomain();
+    setCustomDomainBusy(false);
+    if (!res.ok) {
+      toast.error(res.error || "Could not check domain");
+      return;
+    }
+    setCustomDomainStatus(res.status);
+    setCustomDomainTxt(res.dns?.txt || []);
+    if (res.status === "active") {
+      toast.success("Custom domain is live");
+    } else {
+      toast.message("Still waiting for DNS. This can take up to an hour.");
+    }
+    router.refresh();
+  };
+
+  const handleRemoveCustomDomain = async () => {
+    setCustomDomainBusy(true);
+    const res = await removeCustomPortalDomain();
+    setCustomDomainBusy(false);
+    if (!res.ok) {
+      toast.error(res.error || "Could not remove domain");
+      return;
+    }
+    setCustomDomainHost("");
+    setCustomDomainStatus("pending");
+    setCustomDomainTxt([]);
+    toast.success("Custom domain removed");
+    router.refresh();
+  };
 
   const handleSaveSubdomain = async () => {
     setSubdomainSaving(true);
@@ -623,6 +688,123 @@ export function SettingsPageClient({
                         . Your freelancer dashboard stays on{" "}
                         <span className="font-medium text-foreground">app.{portalRootDomain}</span>.
                       </p>
+                    </div>
+
+                    <Separator />
+
+                    {/* Custom domain (Pro) */}
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Label htmlFor="customDomain">Custom domain</Label>
+                        {!isProPlan ? (
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                            Pro
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {!isProPlan ? (
+                        <p className="text-sm text-muted-foreground">
+                          Serve client portals from your own domain, such as portal.yourstudio.com. Available on the Pro plan.
+                        </p>
+                      ) : customDomainHost ? (
+                        <div className="space-y-3 rounded-md border p-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium">{customDomainHost}</span>
+                            <span
+                              className={
+                                customDomainStatus === "active"
+                                  ? "rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800"
+                                  : "rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800"
+                              }
+                            >
+                              {customDomainStatus === "active" ? "Active" : "Waiting for DNS"}
+                            </span>
+                          </div>
+
+                          {customDomainStatus !== "active" ? (
+                            <div className="space-y-2 text-sm">
+                              <p className="text-muted-foreground">
+                                Add this record at your domain provider:
+                              </p>
+                              <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-xs">
+                                <span className="text-muted-foreground">Type</span>
+                                <span>CNAME</span>
+                                <span className="text-muted-foreground">Name</span>
+                                <span>{customDomainDnsName(customDomainHost)}</span>
+                                <span className="text-muted-foreground">Value</span>
+                                <span>{VERCEL_CNAME_TARGET}</span>
+                              </div>
+                              {customDomainTxt.length > 0 ? (
+                                <div className="space-y-1 pt-2">
+                                  <p className="text-muted-foreground">
+                                    Also add this verification TXT record:
+                                  </p>
+                                  {customDomainTxt.map((t, i) => (
+                                    <div key={i} className="grid grid-cols-[auto_1fr] gap-x-4 font-mono text-xs break-all">
+                                      <span className="text-muted-foreground">{t.type}</span>
+                                      <span>{t.name} → {t.value}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : null}
+                              <p className="text-muted-foreground">
+                                DNS changes can take up to an hour. Then click Check status.
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="text-sm text-muted-foreground">
+                              Clients can open portals at{" "}
+                              <span className="font-medium text-foreground">https://{customDomainHost}</span>.
+                            </p>
+                          )}
+
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={customDomainBusy}
+                              onClick={() => void handleCheckCustomDomain()}
+                            >
+                              {customDomainBusy ? "Checking…" : "Check status"}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={customDomainBusy}
+                              onClick={() => void handleRemoveCustomDomain()}
+                            >
+                              Remove domain
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                          <Input
+                            id="customDomain"
+                            value={customDomainInput}
+                            placeholder="portal.yourstudio.com"
+                            disabled={customDomainBusy}
+                            onChange={(e) => setCustomDomainInput(e.target.value)}
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={customDomainBusy || !customDomainInput.trim()}
+                            onClick={() => void handleAddCustomDomain()}
+                          >
+                            {customDomainBusy ? "Adding…" : "Add domain"}
+                          </Button>
+                        </div>
+                      )}
+
+                      {isProPlan && !customDomainHost ? (
+                        <p className="text-sm text-muted-foreground">
+                          Use a subdomain like portal.yourstudio.com. Your root domain can keep its website.
+                        </p>
+                      ) : null}
                     </div>
                   </CardContent>
                 </Card>
