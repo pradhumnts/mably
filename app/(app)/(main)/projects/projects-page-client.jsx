@@ -61,7 +61,7 @@ function ProjectsEmptyState() {
   );
 }
 
-export function ProjectsPageClient({ initialProjects }) {
+export function ProjectsPageClient({ initialProjects, portalOrigin = "" }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [founderWelcomeOpen, setFounderWelcomeOpen] = useState(false);
 
@@ -148,6 +148,7 @@ export function ProjectsPageClient({ initialProjects }) {
                   <ProjectCard
                     key={project.id}
                     project={project}
+                    portalOrigin={portalOrigin}
                     onRequestDelete={(p) =>
                       setDeleteTarget({ id: p.id, name: p.name ?? "" })
                     }

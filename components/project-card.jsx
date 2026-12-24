@@ -12,12 +12,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Calendar, MoreVertical, Pencil, Trash2, Eye, Sparkles } from "lucide-react";
+import { Calendar, ExternalLink, MoreVertical, Pencil, Trash2, Eye, Sparkles } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { DescriptionClamp } from "@/components/description-clamp";
 
-export function ProjectCard({ project, onRequestDelete }) {
+export function ProjectCard({ project, portalOrigin = "", onRequestDelete }) {
   const isDemo = Boolean(project?.isDemo);
+  const clientPortalUrl = portalOrigin
+    ? `${portalOrigin.replace(/\/$/, "")}/?next=${encodeURIComponent(`/project/${project.id}`)}&intent=portal`
+    : `/project/${project.id}`;
 
   return (
     <Link href={`/project/${project.id}/dashboard`}>
@@ -67,6 +70,17 @@ export function ProjectCard({ project, onRequestDelete }) {
                     <Eye className="mr-2 h-4 w-4" />
                     View
                   </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <a
+                    href={clientPortalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    Open client portal
+                  </a>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={(e) => e.preventDefault()}>
                   <Pencil className="mr-2 h-4 w-4" />
