@@ -8,7 +8,6 @@ import {
   SidebarProvider,
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
-import { EarlyPricingOfferHost } from "@/components/billing/early-pricing-offer-host";
 import { PostHogIdentify } from "@/components/posthog-identify";
 import { WorkspaceInviteFlash } from "@/components/workspace-invite-flash";
 import { cn } from "@/lib/utils";
@@ -68,7 +67,6 @@ export function MainAppShell({
       <Suspense fallback={null}>
         <WorkspaceInviteFlash />
       </Suspense>
-      <EarlyPricingOfferHost hasSubscription={hasSubscription} />
       <AppSidebar user={user} workspaces={workspaces} activeWorkspaceId={activeWorkspaceId} />
       <SidebarInset
         className={cn(

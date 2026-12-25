@@ -6,12 +6,12 @@ import {
   getFreelancerPortalDomains,
 } from "@/lib/portal-domains-server";
 import { SettingsPageClient } from "./settings-page-client";
-import { getFoundingPricingState } from "@/lib/billing/founding-pricing";
 import {
   getPolarAccessToken,
   getPolarProductGrowth,
-  getPolarProductStarter,
+  getPolarProductPro,
 } from "@/lib/billing/polar-env";
+
 export const metadata = {
   title: "Settings · Mably",
   description: "Account and workspace settings",
@@ -34,8 +34,8 @@ export default async function SettingsPage({ searchParams }) {
 
   const isFreelancer = profile.role !== "client";
   const token = getPolarAccessToken();
-  const starter = getPolarProductStarter();
   const growth = getPolarProductGrowth();
+  const pro = getPolarProductPro();
 
   let subscription = null;
   let polarConfigured = false;
@@ -44,7 +44,7 @@ export default async function SettingsPage({ searchParams }) {
 
   if (isFreelancer) {
     autoSyncFromPolar = Boolean(token);
-    polarConfigured = Boolean(token && starter && growth);
+    polarConfigured = Boolean(token && growth && pro);
     subscription = await getFreelancerSubscriptionForUser();
     await ensureFreelancerSubdomain(profile.id, {
       businessName: profile.businessName,
@@ -67,12 +67,11 @@ export default async function SettingsPage({ searchParams }) {
   const initialTab =
     isFreelancer && allowedTabs.has(requested) ? requested : "profile";
 
-  const foundingPricing = isFreelancer ? await getFoundingPricingState() : null;
-  const preferFoundingCheckout =
-    isFreelancer && (sp?.early === "1" || sp?.early === "true");
   const checkoutPlan =
-    sp?.plan === "starter" || sp?.plan === "growth" || sp?.plan === "pro"
-      ? sp.plan
+    sp?.plan === "growth" || sp?.plan === "pro" || sp?.plan === "agency"
+      ? sp.plan === "agency"
+        ? "pro"
+        : sp.plan
       : null;
 
   return (
@@ -99,8 +98,6 @@ export default async function SettingsPage({ searchParams }) {
               polarConfigured,
               initialSubscription: subscription,
               autoSyncFromPolar,
-              foundingPricing,
-              preferFoundingCheckout,
               checkoutPlan,
             }
           : null

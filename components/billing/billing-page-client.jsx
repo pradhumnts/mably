@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,7 @@ import {
   PolarPlanPickerContent,
   PolarPlanPickerDialog,
 } from "@/components/billing/polar-plan-picker-dialog";
+import { formatPlanDisplayName } from "@/lib/billing/polar-env";
 import { trackEvent, setPersonProperties } from "@/lib/analytics/client";
 
 function formatUtcDate(value) {
@@ -37,9 +38,7 @@ function formatUtcDate(value) {
  *   initialSubscription: object | null;
  *   autoSyncFromPolar?: boolean;
  *   onSubscriptionSynced?: () => void;
- *   foundingPricing?: { configured: boolean; available: boolean; claimed: number; remaining: number; limit: number } | null;
- *   preferFoundingCheckout?: boolean;
- *   checkoutPlan?: "starter" | "growth" | "pro" | null;
+ *   checkoutPlan?: "growth" | "pro" | null;
  * }} props
  */
 export function BillingPageClient({
@@ -47,8 +46,6 @@ export function BillingPageClient({
   initialSubscription,
   autoSyncFromPolar = false,
   onSubscriptionSynced,
-  foundingPricing = null,
-  preferFoundingCheckout = false,
   checkoutPlan = null,
 }) {
   const [portalLoading, setPortalLoading] = useState(false);
@@ -162,6 +159,7 @@ export function BillingPageClient({
   const isPaidLike = status === "active" || isTrialing || status === "past_due";
   const canManage = Boolean(subscription);
   const currentPlan = subscription?.plan_key ?? null;
+  const currentPlanDisplay = formatPlanDisplayName(currentPlan);
   const isSubscribed = isPaidLike;
   const formattedPeriodEnd = formatUtcDate(subscription?.current_period_end);
   const statusLabel = isTrialing
@@ -180,21 +178,14 @@ export function BillingPageClient({
               <CardDescription>
                 Set server env <code className="text-xs">POLAR_ACCESS_TOKEN</code>,{" "}
                 <code className="text-xs">POLAR_WEBHOOK_SECRET</code>,{" "}
-                <code className="text-xs">POLAR_PRODUCT_ID_STARTER</code>,{" "}
                 <code className="text-xs">POLAR_PRODUCT_ID_GROWTH</code>,{" "}
-                <code className="text-xs">POLAR_PRODUCT_ID_STARTER_FOUNDING</code>, and{" "}
-                <code className="text-xs">POLAR_PRODUCT_ID_GROWTH_FOUNDING</code>,{" "}
-                <code className="text-xs">POLAR_PRODUCT_ID_PRO</code>,{" "}
-                <code className="text-xs">POLAR_PRODUCT_ID_PRO_FOUNDING</code> (and{" "}
+                <code className="text-xs">POLAR_PRODUCT_ID_GROWTH_YEARLY</code>,{" "}
+                <code className="text-xs">POLAR_PRODUCT_ID_PRO</code>, and{" "}
+                <code className="text-xs">POLAR_PRODUCT_ID_PRO_YEARLY</code> (and{" "}
                 <code className="text-xs">POLAR_SERVER=sandbox|production</code>), then redeploy.
-                Products must use Polar <strong>seat-based</strong> / graduated pricing ($9 /
-                $19 / $29 list per extra seat; founding twins discount the owner’s first seat only).
-                Checkout starts at 1 seat with a 14-day free trial.
                 When creating the Organization Access Token in Polar, include the{" "}
                 <code className="text-xs">customer_sessions:write</code> scope so “Manage
-                subscription” can open the customer portal. Optionally set{" "}
-                <code className="text-xs">POLAR_CUSTOMER_SESSIONS_TOKEN</code> to a token that has
-                only that scope if you split tokens.
+                subscription” can open the customer portal.
               </CardDescription>
             </CardHeader>
           </Card>
@@ -205,33 +196,31 @@ export function BillingPageClient({
             <div className="flex flex-row flex-wrap items-start justify-between gap-4">
               <div className="space-y-1">
                 <h3 className="text-base font-medium leading-none">Current subscription</h3>
-                <p className="text-sm text-muted-foreground capitalize">
+                <p className="text-sm text-muted-foreground">
                   Plan:{" "}
-                  <span className="font-medium text-foreground">{subscription.plan_key ?? "—"}</span>{" "}
+                  <span className="font-medium text-foreground">{currentPlanDisplay}</span>{" "}
                   · Status:{" "}
-                  <span className="font-medium text-foreground">{statusLabel}</span>
+                  <span className="font-medium text-foreground capitalize">{statusLabel}</span>
                   {Number(subscription.seats) >= 1 ? (
                     <>
                       {" "}
                       · Seats:{" "}
-                      <span className="font-medium text-foreground normal-case">
+                      <span className="font-medium text-foreground">
                         {Math.floor(Number(subscription.seats))}
-                        {isTrialing ? " on trial" : " billed"}
+                        {isTrialing ? " on trial" : " active"}
                       </span>
                     </>
                   ) : null}
                 </p>
                 {isTrialing ? (
                   <p className="text-xs text-muted-foreground">
-                    You&apos;re on a free trial
-                    {formattedPeriodEnd ? ` until ${formattedPeriodEnd}` : ""}. Invite teammates
-                    anytime — occupied seats are charged when the trial ends ($9 Starter / $19
-                    Growth each). Portal clients stay free.
+                    You&apos;re on a 14-day free trial
+                    {formattedPeriodEnd ? ` until ${formattedPeriodEnd}` : ""}. Portal clients stay
+                    free.
                   </p>
-                ) : Number(subscription.seats) >= 1 ? (
+                ) : currentPlan === "pro" ? (
                   <p className="text-xs text-muted-foreground">
-                    Team seats bill per occupied member ($9 Starter / $19 Growth each). Portal
-                    clients stay free. Invites are free until accepted.
+                    Includes 3 team seats; extra seats are $10/mo each. Portal clients stay free.
                   </p>
                 ) : null}
               </div>
@@ -249,7 +238,7 @@ export function BillingPageClient({
                   </Button>
                 ) : null}
                 <Button size="sm" onClick={() => setUpgradeModalOpen(true)} disabled={!polarConfigured}>
-                  {isSubscribed ? "Upgrade" : "Try Mably for Free"}
+                  {isSubscribed ? "Change plan" : "Try Mably for Free"}
                 </Button>
               </div>
             </div>
@@ -261,14 +250,12 @@ export function BillingPageClient({
 
         {!isSubscribed && polarConfigured ? (
           <div className="overflow-visible">
-          <PolarPlanPickerContent
-            polarConfigured={polarConfigured}
-            currentPlanKey={null}
-            useUpgradeCtas={false}
-            foundingPricing={foundingPricing}
-            preferFoundingCheckout={preferFoundingCheckout}
-            defaultPlan={checkoutPlan}
-          />
+            <PolarPlanPickerContent
+              polarConfigured={polarConfigured}
+              currentPlanKey={null}
+              useUpgradeCtas={false}
+              defaultPlan={checkoutPlan}
+            />
           </div>
         ) : null}
       </div>
@@ -319,17 +306,14 @@ export function BillingPageClient({
         polarConfigured={polarConfigured}
         currentPlanKey={currentPlan}
         useUpgradeCtas={isSubscribed}
-        foundingPricing={foundingPricing}
-        preferFoundingCheckout={false}
         defaultPlan={checkoutPlan}
-        title={isSubscribed ? "Upgrade your plan" : "Try Mably for Free"}
+        title={isSubscribed ? "Change your plan" : "Try Mably for Free"}
         description={
           currentPlan
-            ? `You are currently on the ${currentPlan} plan.`
-            : "14-day free trial · No card required · Cancel anytime."
+            ? `You are currently on the ${currentPlanDisplay} plan.`
+            : "14-day free trial · Cancel anytime."
         }
       />
-
     </>
   );
 }

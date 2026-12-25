@@ -48,7 +48,6 @@ export function CreateProjectStep5({
   onWizardProjectCreated,
   createProjectBlockReason = null,
   polarConfigured = false,
-  foundingPricing = null,
   currentPlanKey = null,
 }) {
   const router = useRouter();
@@ -214,8 +213,8 @@ export function CreateProjectStep5({
   const isStarterLimit = blockedKind === "starter_limit";
   const planPickerTitle = isStarterLimit ? "Upgrade to Growth" : "Choose your plan";
   const planPickerDescription = isStarterLimit
-    ? "Your Starter plan includes one active project. Growth unlocks unlimited active projects and more storage."
-    : "Subscribe to create projects and invite clients. Pick Starter or Growth — checkout opens in Polar.";
+    ? "Your legacy Starter plan includes one active project. Growth unlocks unlimited active projects and 25 GB of storage."
+    : "Subscribe to create projects and invite clients. Pick Growth or Agency — checkout opens in Polar.";
 
   return (
     <>
@@ -314,7 +313,6 @@ export function CreateProjectStep5({
         polarConfigured={polarConfigured}
         currentPlanKey={currentPlanKey}
         useUpgradeCtas={isStarterLimit}
-        foundingPricing={foundingPricing}
         defaultPlan={isStarterLimit ? "growth" : null}
         title={planPickerTitle}
         description={planPickerDescription}

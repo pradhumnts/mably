@@ -537,9 +537,7 @@ export function SettingsPageClient({
                     <CardHeader>
                       <CardTitle>Subscription</CardTitle>
                       <CardDescription>
-                        {billing.preferFoundingCheckout && billing.foundingPricing?.available
-                          ? "You came from early pricing — choose a plan below to lock in 75% off forever while founding spots last."
-                          : "Your Mably plan and Polar-powered checkout. Status may take a few seconds after payment while webhooks sync."}
+                        Your Mably plan and Polar-powered checkout. Status may take a few seconds after payment while webhooks sync.
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -547,8 +545,6 @@ export function SettingsPageClient({
                         polarConfigured={billing.polarConfigured}
                         initialSubscription={billing.initialSubscription}
                         autoSyncFromPolar={billing.autoSyncFromPolar}
-                        foundingPricing={billing.foundingPricing}
-                        preferFoundingCheckout={billing.preferFoundingCheckout}
                         checkoutPlan={billing.checkoutPlan}
                         onSubscriptionSynced={() => router.refresh()}
                       />
@@ -566,7 +562,7 @@ export function SettingsPageClient({
                       Customize how your brand appears in client portals.
                       {isProPlan
                         ? " Your notification emails use this business name and logo — Mably is not shown."
-                        : " Upgrade to Pro to send white-label notification emails with your business name and logo (Starter and Growth keep Mably branding)."}
+                        : " Upgrade to Agency to send white-label notification emails with your business name and logo (Growth keeps Mably branding)."}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
@@ -698,14 +694,14 @@ export function SettingsPageClient({
                         <Label htmlFor="customDomain">Custom domain</Label>
                         {!isProPlan ? (
                           <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                            Pro
+                            Agency
                           </span>
                         ) : null}
                       </div>
 
                       {!isProPlan ? (
                         <p className="text-sm text-muted-foreground">
-                          Serve client portals from your own domain, such as portal.yourstudio.com. Available on the Pro plan.
+                          Serve client portals from your own domain, such as portal.yourstudio.com. Available on the Agency plan.
                         </p>
                       ) : customDomainHost ? (
                         <div className="space-y-3 rounded-md border p-4">

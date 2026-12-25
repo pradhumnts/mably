@@ -51,7 +51,6 @@ export function CreateProjectPageClient({
   defaultBrandColor = DEFAULT_BRAND_COLOR_HEX,
   createProjectBlockReason = null,
   polarConfigured = false,
-  foundingPricing = null,
   currentPlanKey = null,
 }) {
   const [currentStep, setCurrentStep] = useState(1);
@@ -347,7 +346,6 @@ export function CreateProjectPageClient({
         onWizardProjectCreated={setWizardProjectId}
         createProjectBlockReason={createProjectBlockReason}
         polarConfigured={polarConfigured}
-        foundingPricing={foundingPricing}
         currentPlanKey={currentPlanKey}
       />
     </div>

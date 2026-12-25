@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getFoundingPricingState } from "@/lib/billing/founding-pricing";
 import { checkoutErrorMessageFromPayload } from "@/lib/billing/format-polar-api-error";
 import {
   getPolarAccessToken,
@@ -14,7 +13,7 @@ export const runtime = "nodejs";
 
 /**
  * Create a Polar hosted checkout session (server-side).
- * Body: `{ "plan": "starter" | "growth" | "pro" }`
+ * Body: `{ "plan": "growth" | "pro", "interval"?: "month" | "year" }`
  */
 export async function POST(request) {
   const token = getPolarAccessToken();
@@ -38,68 +37,48 @@ export async function POST(request) {
   }
 
   const rawPlan = String(body?.plan ?? "").toLowerCase();
-  const plan = rawPlan === "pro" ? "pro" : rawPlan === "growth" ? "growth" : "starter";
-  const wantFounding = body?.founding === true;
+  const plan = rawPlan === "pro" || rawPlan === "agency" ? "pro" : "growth";
+  const interval = String(body?.interval ?? "").toLowerCase() === "year" ? "year" : "month";
 
-  if (wantFounding) {
-    const founding = await getFoundingPricingState();
-    if (!founding.configured) {
-      return NextResponse.json(
-        { error: "Founding pricing is not configured on the server." },
-        { status: 500 }
-      );
-    }
-    if (!founding.available) {
-      return NextResponse.json(
-        { error: "Founding pricing is full. Choose a plan at list price." },
-        { status: 409 }
-      );
-    }
-  }
-
-  const productId = resolvePolarCheckoutProductId(plan, { founding: wantFounding });
+  const productId = resolvePolarCheckoutProductId(plan, { interval });
   if (!productId) {
-    const foundingMissing =
+    const envVar =
       plan === "pro"
-        ? "Missing POLAR_PRODUCT_ID_PRO_FOUNDING (or POLAR_PRODUCT_ID_PRO_FOUNDING_2)"
-        : "Missing POLAR_PRODUCT_ID_STARTER_FOUNDING / POLAR_PRODUCT_ID_GROWTH_FOUNDING";
-    const listMissing =
-      plan === "pro"
-        ? "Missing POLAR_PRODUCT_ID_PRO"
-        : "Missing POLAR_PRODUCT_ID_STARTER / POLAR_PRODUCT_ID_GROWTH";
-    return NextResponse.json(
-      {
-        error: wantFounding ? foundingMissing : listMissing,
-      },
-      { status: 500 }
-    );
+        ? interval === "year"
+          ? "POLAR_PRODUCT_ID_PRO_YEARLY"
+          : "POLAR_PRODUCT_ID_PRO"
+        : interval === "year"
+          ? "POLAR_PRODUCT_ID_GROWTH_YEARLY"
+          : "POLAR_PRODUCT_ID_GROWTH";
+    return NextResponse.json({ error: `Missing ${envVar}` }, { status: 500 });
   }
 
   const site = process.env.NEXT_PUBLIC_SITE_URL?.trim()?.replace(/\/$/, "") ?? "";
   const successUrl = site ? `${site}/settings?tab=subscription` : undefined;
   const returnUrl = site ? `${site}/settings?tab=subscription` : undefined;
 
+  const checkoutBody = {
+    products: [productId],
+    // Agency ("pro") is seat-based (3 seats included, extra seats $10/mo).
+    // Growth is fixed-price (1 seat); omit `seats` so Polar doesn't reject fixed-price checkout.
+    ...(plan === "pro" ? { seats: 1 } : {}),
+    customer_email: user.email,
+    external_customer_id: user.id,
+    metadata: {
+      supabase_user_id: user.id,
+      billing_interval: interval,
+    },
+    customer_metadata: {
+      supabase_user_id: user.id,
+    },
+    ...(successUrl ? { success_url: successUrl } : {}),
+    ...(returnUrl ? { return_url: returnUrl } : {}),
+  };
+
   const res = await fetch(`${getPolarApiBase()}/checkouts/`, {
     method: "POST",
     headers: getPolarRequestHeaders(token, { json: true }),
-    body: JSON.stringify({
-      products: [productId],
-      // Seat-based products: owner is seat 1 (solo). Extra teammates sync later via PATCH.
-      seats: 1,
-      customer_email: user.email,
-      external_customer_id: user.id,
-      // Checkout metadata (may appear on order/subscription payloads).
-      metadata: {
-        supabase_user_id: user.id,
-        ...(wantFounding ? { pricing_tier: "founding" } : {}),
-      },
-      // Copied onto Polar Customer.metadata after checkout — used by webhooks.
-      customer_metadata: {
-        supabase_user_id: user.id,
-      },
-      ...(successUrl ? { success_url: successUrl } : {}),
-      ...(returnUrl ? { return_url: returnUrl } : {}),
-    }),
+    body: JSON.stringify(checkoutBody),
   });
 
   const json = await res.json().catch(() => ({}));

@@ -1,8 +1,7 @@
-import { getFoundingPricingState } from "@/lib/billing/founding-pricing";
 import {
   getPolarAccessToken,
   getPolarProductGrowth,
-  getPolarProductStarter,
+  getPolarProductPro,
 } from "@/lib/billing/polar-env";
 import { getFreelancerSubscriptionForUser } from "@/lib/data/billing";
 import { listClientsForCurrentUser } from "@/lib/data/clients";
@@ -35,10 +34,9 @@ export default async function CreateProjectPage(props) {
 
   const token = getPolarAccessToken();
   const polarConfigured = Boolean(
-    token && getPolarProductStarter() && getPolarProductGrowth()
+    token && getPolarProductGrowth() && getPolarProductPro()
   );
-  const [foundingPricing, subscription, profile] = await Promise.all([
-    getFoundingPricingState(),
+  const [subscription, profile] = await Promise.all([
     getFreelancerSubscriptionForUser(),
     getCurrentUserProfile(),
   ]);
@@ -53,7 +51,6 @@ export default async function CreateProjectPage(props) {
       defaultBrandColor={defaultBrandColor}
       createProjectBlockReason={createProjectBlockReason}
       polarConfigured={polarConfigured}
-      foundingPricing={foundingPricing}
       currentPlanKey={subscription?.plan_key ?? null}
     />
   );

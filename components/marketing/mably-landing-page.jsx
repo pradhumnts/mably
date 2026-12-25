@@ -46,13 +46,6 @@ import { MarketingHeader } from "@/components/marketing/marketing-header";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { MarketingPricingSection } from "@/components/marketing/marketing-pricing-section";
 import { HowItWorksSection } from "@/components/marketing/how-it-works-section";
-import {
-  EARLY_OFFER_COPY,
-  EARLY_OFFER_DISCOUNT_PERCENT,
-  EARLY_OFFER_FOUNDING_CUSTOMER_LIMIT,
-  EARLY_OFFER_PLANS,
-  earlyOfferPrice,
-} from "@/lib/billing/early-offer";
 
 const APP_SIGN_UP = appPath("/?intent=signup");
 const APP_DEMO = appPath(DEMO_PORTAL_HREF);
@@ -1371,64 +1364,9 @@ function FreelancerRolesMarqueeSection() {
   );
 }
 
-const EARLY_OFFER_GROWTH_PLAN =
-  EARLY_OFFER_PLANS.find((plan) => plan.key === "growth") ?? EARLY_OFFER_PLANS[1];
-const EARLY_OFFER_GROWTH_PRICING = earlyOfferPrice(EARLY_OFFER_GROWTH_PLAN.listPriceMonthly);
-
-function LandingEarlyOfferBanner({ visible }) {
-  return (
-    <div
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-50 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-        visible ? "translate-y-0" : "pointer-events-none translate-y-full"
-      )}
-      aria-hidden={!visible}
-    >
-      <div className="border-t border-zinc-200/90 bg-white/90 shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/80">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5 sm:py-3.5">
-          <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#f5d9b8] via-[#fde8d4] to-[#b8d4f5] sm:h-12 sm:w-12"
-            aria-hidden
-          >
-            <img
-              src="/images/Logo-icon.svg"
-              alt=""
-              className="h-6 w-6 sm:h-7 sm:w-7"
-              draggable={false}
-            />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold tracking-tight text-zinc-900 sm:text-[0.9375rem]">
-              {EARLY_OFFER_DISCOUNT_PERCENT}% off — first{" "}
-              {EARLY_OFFER_FOUNDING_CUSTOMER_LIMIT} subscribers only
-            </p>
-            <p className="mt-0.5 truncate text-xs text-zinc-500 sm:text-sm">
-              ${EARLY_OFFER_GROWTH_PRICING.display}/mo locked in forever for <span className="font-medium text-zinc-900">Growth plan</span>. Spots are filling
-              fast.
-            </p>
-          </div>
-
-          <Button
-            size="sm"
-            asChild
-            className="h-9 shrink-0 rounded-full bg-zinc-900 px-4 text-white hover:bg-zinc-800 sm:h-10 sm:px-5"
-          >
-            <Link href={APP_SIGN_UP}>
-              <span className="sm:hidden">{EARLY_OFFER_COPY.stickyCtaLabel}</span>
-              <span className="hidden sm:inline">{EARLY_OFFER_COPY.claimCta}</span>
-            </Link>
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function MablyLandingPage() {
   const rootRef = useRef(null);
   const galleryRef = useRef(null);
-  const [offerBannerVisible, setOfferBannerVisible] = useState(false);
   const [galleryDetailIndex, setGalleryDetailIndex] = useState(null);
   const [galleryScroll, setGalleryScroll] = useState({ canLeft: false, canRight: true });
 
@@ -1542,24 +1480,6 @@ export function MablyLandingPage() {
       ro?.disconnect();
     };
   }, [syncGalleryFromScroll]);
-
-  useEffect(() => {
-    const howSection = rootRef.current?.querySelector("#how");
-    if (!howSection) return;
-
-    const updateBannerVisibility = () => {
-      const { top } = howSection.getBoundingClientRect();
-      setOfferBannerVisible(top <= window.innerHeight - OFFER_BANNER_HOW_OFFSET_PX);
-    };
-
-    updateBannerVisibility();
-    window.addEventListener("scroll", updateBannerVisibility, { passive: true });
-    window.addEventListener("resize", updateBannerVisibility);
-    return () => {
-      window.removeEventListener("scroll", updateBannerVisibility);
-      window.removeEventListener("resize", updateBannerVisibility);
-    };
-  }, []);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
@@ -1756,10 +1676,7 @@ export function MablyLandingPage() {
   return (
     <div
       ref={rootRef}
-      className={cn(
-        "min-h-screen bg-white text-zinc-900 antialiased transition-[padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-        offerBannerVisible && "pb-[4.75rem] sm:pb-20"
-      )}
+      className="min-h-screen bg-white text-zinc-900 antialiased"
     >
       {/* Nav */}
       <MarketingHeader />
@@ -1823,7 +1740,7 @@ export function MablyLandingPage() {
                 </Button>
               </div>
               <p data-hero-fade className="mt-5 text-xs text-white/60">
-                Try Mably for Free · 14-day trial · From $9/month
+                Try Mably for Free · 14-day trial · From $12/month
               </p>
             </div>
           </div>
@@ -2078,14 +1995,12 @@ export function MablyLandingPage() {
             </Button>
           </div>
           <p data-reveal className="mt-6 text-sm text-white/60">
-            Try Mably for Free · 14-day trial · From $9/month
+            Try Mably for Free · 14-day trial · From $12/month
           </p>
         </div>
       </section>
 
       <MarketingFooter blurb="A calmer client experience for freelancers." />
-
-      <LandingEarlyOfferBanner visible={offerBannerVisible} />
     </div>
   );
 }
