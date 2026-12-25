@@ -7,6 +7,7 @@ import { isPublicDemoPortalPath } from '@/lib/data/demo-project'
 import { isMarketingHost, resolveAppOrigin, shouldSkipHostRouting } from '@/lib/site-hosts'
 import { applyHostRouting, isPublicMarketingRequest } from '@/lib/site-host-routing'
 import { isTenantPortalHost } from '@/lib/portal-domains'
+import { resolvePortalDomainByHost } from '@/lib/portal-domains-server'
 
 /**
  * `getClaims()` verifies the access token locally when the project uses asymmetric JWT
@@ -50,10 +51,22 @@ function isFreelancerAppPath(path) {
 }
 
 export async function middleware(request) {
+  const host = request.headers.get('host') || ''
+
+  // Unknown *.mably.io subdomains and unregistered/inactive custom domains -> 404
+  if (!shouldSkipHostRouting(request) && isTenantPortalHost(host)) {
+    const portalDomain = await resolvePortalDomainByHost(host)
+    if (!portalDomain) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/_portal-not-found'
+      url.search = ''
+      return NextResponse.rewrite(url)
+    }
+  }
+
   const hostRoute = applyHostRouting(request)
   if (hostRoute) return hostRoute
 
-  const host = request.headers.get('host') || ''
   const path = request.nextUrl.pathname
 
   if (path.startsWith('/embed/') || path === '/embed') {
