@@ -406,7 +406,7 @@ const OVERLAY_STATS = [
   { value: "1", label: "link clients remember", icon: FolderOpen },
   { value: "✓", label: "approvals on record", icon: FileCheck },
   { value: "0", label: "scattered threads", icon: MessageSquare },
-  { value: "$9", label: "to get started", icon: CreditCard },
+  { value: "$12", label: "to get started", icon: CreditCard },
 ];
 
 /** Swap `image` paths to replace showcase screenshots. */
@@ -1740,7 +1740,7 @@ export function MablyLandingPage() {
                 </Button>
               </div>
               <p data-hero-fade className="mt-5 text-xs text-white/60">
-                Try Mably for Free · 14-day trial · From $12/month
+                Try Mably for Free · 14-day trial · No card required · From $12/month
               </p>
             </div>
           </div>
@@ -1995,7 +1995,7 @@ export function MablyLandingPage() {
             </Button>
           </div>
           <p data-reveal className="mt-6 text-sm text-white/60">
-            Try Mably for Free · 14-day trial · From $12/month
+            Try Mably for Free · 14-day trial · No card required · From $12/month
           </p>
         </div>
       </section>

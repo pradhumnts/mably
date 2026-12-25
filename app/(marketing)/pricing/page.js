@@ -6,7 +6,7 @@ import { PricingPage } from "@/components/marketing/pricing-page";
 
 const title = "Pricing";
 const description =
-  "Simple, honest pricing for Mably — one branded client portal for files, feedback, and approvals. Starter from $2.25/mo, Growth from $4.75/mo. Cancel anytime.";
+  "Simple, honest pricing for Mably — one branded client portal for files, feedback, and approvals. Growth from $12/mo, Agency from $25/mo billed yearly. 14-day free trial, no card required.";
 const pageUrl = `${getCanonicalMarketingUrl()}/pricing`;
 
 export const metadata = {

@@ -7,7 +7,7 @@ import {
 
 const title = "Mably — Simple client portal for freelancers";
 const description =
-  "A simple client portal for freelancers — manage client communication, files, feedback, approvals, and project handoff in one branded link. From $12/month.";
+  "A simple client portal for freelancers — manage client communication, files, feedback, approvals, and project handoff in one branded link. 14-day free trial, no card required. From $12/month.";
 
 export const metadata = {
   title,

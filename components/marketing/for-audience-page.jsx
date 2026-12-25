@@ -1135,6 +1135,9 @@ export function ForAudiencePage({ content }) {
               <Link href={APP_DEMO}>Explore the demo</Link>
             </Button>
           </div>
+          <p data-reveal className="mt-6 text-sm text-white/60">
+            Try Mably for Free · 14-day trial · No card required · From $12/month
+          </p>
         </div>
       </section>
 

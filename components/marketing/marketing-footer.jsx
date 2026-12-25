@@ -73,7 +73,7 @@ export function MarketingFooter({ blurb, noBorder = false }) {
               {blurb || "A calmer client experience — one branded link for files, feedback, and approvals."}
             </p>
             <p className="mt-6 text-xs text-zinc-400">
-              Try Mably for Free · 14-day trial · From $12/month
+              Try Mably for Free · 14-day trial · No card required · From $12/month
             </p>
           </div>
 

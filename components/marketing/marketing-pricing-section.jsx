@@ -52,7 +52,7 @@ export function MarketingPricingSection({
               data-reveal
               className="mt-4 text-base leading-relaxed text-zinc-500 sm:mt-5 sm:text-lg"
             >
-              Every plan includes unlimited projects, free client invites, and a 14-day free trial.
+              Every plan includes unlimited projects, free client invites, and a 14-day free trial — no card required.
             </p>
           </div>
         ) : null}

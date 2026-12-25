@@ -1,12 +1,13 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createNumberOdometer } from "@/lib/animations/number-odometer";
 import { cn } from "@/lib/utils";
 
 /**
- * Rolling digit odometer (GSAP). Animates on first `active`, then `update` on value change.
- * Does not render `value` as children — React would overwrite roller DOM on prop changes.
+ * Rolling digit odometer (GSAP). Renders real text during SSR so crawlers and
+ * non-hydrated HTML never see blank numbers, then switches to GSAP roller DOM
+ * after hydration and smoothly rolls on `value` changes.
  *
  * @param {{
  *   value: string;
@@ -27,12 +28,19 @@ export function NumberOdometer({
   className,
   as: Tag = "span",
 }) {
+  const [hydrated, setHydrated] = useState(false);
   const elRef = useRef(null);
   const controllerRef = useRef(null);
   const hasPlayedRef = useRef(false);
   const prevValueRef = useRef(null);
 
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+
   useLayoutEffect(() => {
+    if (!hydrated) return;
+
     if (!active) {
       hasPlayedRef.current = false;
       prevValueRef.current = null;
@@ -64,7 +72,7 @@ export function NumberOdometer({
       });
       prevValueRef.current = value;
     }
-  }, [value, startValue, duration, delay, active]);
+  }, [hydrated, value, startValue, duration, delay, active]);
 
   return (
     <Tag
@@ -76,6 +84,8 @@ export function NumberOdometer({
       data-odometer-element
       aria-label={value}
       suppressHydrationWarning
-    />
+    >
+      {hydrated ? null : value}
+    </Tag>
   );
 }

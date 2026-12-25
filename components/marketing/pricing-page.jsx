@@ -70,7 +70,7 @@ export function PricingPage() {
               </Button>
             </div>
             <p data-reveal className="mt-6 text-sm text-white/60">
-              Try Mably for Free · 14-day trial · From $12/month billed yearly
+              Try Mably for Free · 14-day trial · No card required · From $12/month billed yearly
             </p>
           </div>
         </section>
