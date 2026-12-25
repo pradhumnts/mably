@@ -16,6 +16,7 @@ import {
   GROWTH_LIBRARY_TOTAL_LABEL,
   PRO_LIBRARY_TOTAL_LABEL,
 } from "@/lib/billing/library-storage-policy";
+import { NumberOdometer } from "@/components/number-odometer";
 import { startPolarCheckout } from "@/lib/client/start-polar-checkout";
 import { cn } from "@/lib/utils";
 
@@ -32,14 +33,9 @@ export const POLAR_PLAN_GROWTH_FEATURES = [
 ];
 
 export const POLAR_PLAN_AGENCY_FEATURES = [
-  "14-day free trial",
+  "Everything in Growth",
   "3 seats included (extra at $10/mo each)",
   `${PRO_LIBRARY_TOTAL_LABEL} storage (no per-file cap)`,
-  "Unlimited projects",
-  "Free client invites",
-  "Files, approvals, chat & feedback",
-  "Client CRM",
-  "Reply by email",
   "White-label portal & branded emails",
   "Custom domain",
   'Hide "Powered by" badge',
@@ -88,17 +84,28 @@ function PlanCard({
         <CardDescription>{description}</CardDescription>
         <div className="pt-2">
           <div className="flex flex-wrap items-baseline gap-2">
-            {isYearly ? (
-              <span className="text-lg text-muted-foreground line-through decoration-muted-foreground/50">
-                ${monthlyPrice}/mo
-              </span>
-            ) : null}
-            <span className="text-3xl font-bold tracking-tight text-foreground">
-              ${isYearly ? yearlyMonthlyPrice : monthlyPrice}
+            <span
+              className={cn(
+                "overflow-hidden text-lg text-muted-foreground line-through decoration-muted-foreground/50 transition-all duration-300",
+                isYearly ? "max-w-[5rem] opacity-100" : "max-w-0 opacity-0 -mr-2"
+              )}
+              aria-hidden={!isYearly}
+            >
+              ${monthlyPrice}/mo
+            </span>
+            <span className="inline-flex items-baseline text-3xl font-bold tracking-tight text-foreground">
+              <NumberOdometer
+                value={`$${isYearly ? yearlyMonthlyPrice : monthlyPrice}`}
+                startValue={yearlyMonthlyPrice}
+                duration={0.95}
+              />
               <span className="text-base font-semibold text-muted-foreground">/mo</span>
             </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p
+            key={isYearly ? "year" : "month"}
+            className="mt-1 text-xs text-muted-foreground animate-in fade-in slide-in-from-bottom-1 duration-300"
+          >
             {isYearly
               ? `Billed $${yearlyTotalPrice}/year (save 35%)`
               : "Billed monthly · Cancel anytime"}
@@ -107,12 +114,29 @@ function PlanCard({
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
         <ul className="space-y-2 text-sm">
-          {features.map((f) => (
-            <li key={f} className="flex gap-2">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
-              <span>{f}</span>
-            </li>
-          ))}
+          {features.map((f) => {
+            const isSeatFeature = f.includes("$10/mo");
+            return (
+              <li key={f} className="flex gap-2">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
+                <span>
+                  {isSeatFeature ? (
+                    <>
+                      3 seats included (extra at{" "}
+                      <NumberOdometer
+                        value={isYearly ? "$8" : "$10"}
+                        startValue={8}
+                        duration={0.85}
+                      />
+                      /mo each)
+                    </>
+                  ) : (
+                    f
+                  )}
+                </span>
+              </li>
+            );
+          })}
         </ul>
         <Button className="mt-auto w-full" onClick={onClick} disabled={disabled}>
           {cta}
@@ -190,7 +214,7 @@ export function PolarPlanPickerContent({
             type="button"
             onClick={() => setInterval("month")}
             className={cn(
-              "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+              "rounded-full px-4 py-1.5 text-sm font-medium transition-colors cursor-pointer",
               !isYearly
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -202,7 +226,7 @@ export function PolarPlanPickerContent({
             type="button"
             onClick={() => setInterval("year")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+              "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-colors cursor-pointer",
               isYearly
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -242,13 +266,7 @@ export function PolarPlanPickerContent({
           yearlyMonthlyPrice={25}
           yearlyTotalPrice={300}
           isYearly={isYearly}
-          features={
-            isYearly
-              ? POLAR_PLAN_AGENCY_FEATURES.map((f) =>
-                  f.includes("$10/mo") ? f.replace("$10/mo", "$8/mo") : f
-                )
-              : POLAR_PLAN_AGENCY_FEATURES
-          }
+          features={POLAR_PLAN_AGENCY_FEATURES}
           cta={agencyCta}
           onClick={() => void startCheckout("pro")}
           disabled={!polarConfigured || checkoutInFlight || agencyIsCurrent}
