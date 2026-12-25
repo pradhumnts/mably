@@ -5,11 +5,13 @@
 
 import assert from "node:assert/strict";
 
+const AGENCY_INCLUDED_SEATS = 3;
+
 /** Mirrors lib/billing/workspace-seats.js#desiredSeatsFromMemberCount */
 function desiredSeatsFromMemberCount(memberCount) {
   const n = Number(memberCount);
-  if (!Number.isFinite(n) || n < 1) return 1;
-  return Math.floor(n);
+  const occupied = Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+  return Math.max(AGENCY_INCLUDED_SEATS, occupied);
 }
 
 /** Mirrors lib/billing/sync-subscription-from-polar.js#seatsFromPolarSubscription */
@@ -37,18 +39,22 @@ function check(name, fn) {
   console.log("ok", name);
 }
 
-check("solo owner → 1 seat", () => {
-  assert.equal(desiredSeatsFromMemberCount(1), 1);
+check("solo owner → 3 seats (Agency minimum)", () => {
+  assert.equal(desiredSeatsFromMemberCount(1), 3);
 });
 
 check("3 members → 3 seats", () => {
   assert.equal(desiredSeatsFromMemberCount(3), 3);
 });
 
-check("zero / invalid → floor at 1", () => {
-  assert.equal(desiredSeatsFromMemberCount(0), 1);
-  assert.equal(desiredSeatsFromMemberCount(-2), 1);
-  assert.equal(desiredSeatsFromMemberCount(null), 1);
+check("5 members → 5 seats", () => {
+  assert.equal(desiredSeatsFromMemberCount(5), 5);
+});
+
+check("zero / invalid → floor at 3", () => {
+  assert.equal(desiredSeatsFromMemberCount(0), 3);
+  assert.equal(desiredSeatsFromMemberCount(-2), 3);
+  assert.equal(desiredSeatsFromMemberCount(null), 3);
 });
 
 check("Polar seats / units mirrored", () => {
